@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -225,7 +226,9 @@ func writeLoginResponse(c *gin.Context, user *model.User, bundle *service.AuthBu
 
 // Read the registration and email requirements together so a settings change
 // cannot make a single request skip verification and still bind an email.
-func passwordRegistrationPolicy() (requireEmail bool, err error) {
+// Registration always requires an email address; the return value only says
+// whether a verification code must also be presented for that address.
+func passwordRegistrationPolicy() (requireVerification bool, err error) {
 	common.OptionMapRWMutex.RLock()
 	defer common.OptionMapRWMutex.RUnlock()
 	if !common.RegisterEnabled {
@@ -238,7 +241,7 @@ func passwordRegistrationPolicy() (requireEmail bool, err error) {
 }
 
 func Register(c *gin.Context) {
-	requireEmail, err := passwordRegistrationPolicy()
+	requireVerification, err := passwordRegistrationPolicy()
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -258,27 +261,41 @@ func Register(c *gin.Context) {
 		common.ApiErrorT(c, "Invalid input {{error}}", map[string]any{"error": err.Error()})
 		return
 	}
-	verifiedEmail := ""
-	if requireEmail {
-		if user.Email == "" || user.VerificationCode == "" {
+	// An email address is always required to register. When email
+	// verification is disabled no code is sent or checked, but the address
+	// must still be valid, use an allowlisted domain, and be unused.
+	if user.Email == "" {
+		common.ApiErrorT(c, "Please enter your email")
+		return
+	}
+	email, err := service.ValidateAccountEmail(user.Email)
+	if err != nil {
+		common.ApiErrorT(c, err.Error())
+		return
+	}
+	if domain := email[strings.LastIndex(email, "@")+1:]; !requireVerification && !slices.Contains(common.EmailDomainWhitelist, domain) {
+		common.ApiErrorT(c, service.ErrAccountEmailRestricted.Error())
+		return
+	}
+	if requireVerification {
+		if user.VerificationCode == "" {
 			common.ApiErrorT(c, "Email verification is enabled, please enter email address and verification code")
 			return
 		}
-		if !common.VerifyCodeWithKey(user.Email, user.VerificationCode, common.EmailVerificationPurpose) {
+		if !common.VerifyCodeWithKey(email, user.VerificationCode, common.EmailVerificationPurpose) {
 			common.ApiErrorT(c, "Verification code is incorrect or has expired")
 			return
 		}
-		if err := model.EnsureEmailAvailable(user.Email, 0); err != nil {
-			if errors.Is(err, model.ErrEmailAlreadyTaken) {
-				common.ApiErrorT(c, "Email address is already in use")
-				return
-			}
-			common.ApiErrorT(c, "Database error, please contact the administrator")
+	}
+	if err := model.EnsureEmailAvailable(email, 0); err != nil {
+		if errors.Is(err, model.ErrEmailAlreadyTaken) {
+			common.ApiErrorT(c, "Email address is already in use")
 			return
 		}
-		verifiedEmail = user.Email
+		common.ApiErrorT(c, "Database error, please contact the administrator")
+		return
 	}
-	exist, err := model.CheckUserExistOrDeleted(user.Username, verifiedEmail)
+	exist, err := model.CheckUserExistOrDeleted(user.Username, email)
 	if err != nil {
 		common.ApiErrorT(c, "Database error, please contact the administrator")
 		common.SysLog(common.LogText("CheckUserExistOrDeleted error: %v", err))
@@ -289,7 +306,7 @@ func Register(c *gin.Context) {
 		return
 	}
 	// Allow correcting a taken username, then claim the code atomically before insertion.
-	if requireEmail && !common.ConsumeCodeWithKey(verifiedEmail, user.VerificationCode, common.EmailVerificationPurpose) {
+	if requireVerification && !common.ConsumeCodeWithKey(email, user.VerificationCode, common.EmailVerificationPurpose) {
 		common.ApiErrorT(c, "Verification code is incorrect or has expired")
 		return
 	}
@@ -298,7 +315,7 @@ func Register(c *gin.Context) {
 	cleanUser := model.User{
 		Username:    user.Username,
 		Password:    user.Password,
-		Email:       verifiedEmail,
+		Email:       email,
 		DisplayName: user.Username,
 		InviterId:   inviterId,
 		Role:        common.RoleCommonUser, // 明确设置角色为普通用户

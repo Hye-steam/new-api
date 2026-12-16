@@ -165,12 +165,12 @@ export function SignUpForm({
       return
     }
 
-    // Validate email verification if required
+    // Email is always required; the code only when verification is on
+    if (!data.email) {
+      toast.error(t('Please enter your email'))
+      return
+    }
     if (emailVerificationRequired) {
-      if (!data.email) {
-        toast.error(t('Please enter your email'))
-        return
-      }
       if (!verificationCode) {
         toast.error(t('Please enter the verification code'))
         return
@@ -335,30 +335,33 @@ export function SignUpForm({
           )}
         />
 
+        {/* Email Field (always required; code only when verification is on) */}
+        <FormField
+          control={form.control}
+          name='email'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>
+                {emailVerificationRequired
+                  ? t('Email (required for verification)')
+                  : t('Email')}
+              </FormLabel>
+              <FormControl>
+                <Input
+                  placeholder={t('name@example.com')}
+                  type='email'
+                  autoComplete='email'
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         {/* Email Verification Section */}
         {emailVerificationRequired && (
           <>
-            {/* Email Field */}
-            <FormField
-              control={form.control}
-              name='email'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t('Email (required for verification)')}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder={t('name@example.com')}
-                      type='email'
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
             {/* Verification Code Field */}
             <div className='flex items-end gap-2'>
               <div className='flex-1'>

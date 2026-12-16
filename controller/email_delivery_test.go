@@ -378,6 +378,36 @@ func TestRegistrationEmailRequiresSuccessfulLookupAndSingleUseCode(t *testing.T)
 	assert.True(t, common.VerifyCodeWithKey(email, "previous", common.EmailVerificationPurpose))
 }
 
+func TestRegistrationRequiresAllowlistedEmailWithoutVerificationCode(t *testing.T) {
+	setupManageUserTestDB(t)
+	register, password, verification := common.RegisterEnabled, common.PasswordRegisterEnabled, common.EmailVerificationEnabled
+	common.RegisterEnabled, common.PasswordRegisterEnabled, common.EmailVerificationEnabled = true, true, false
+	t.Cleanup(func() {
+		common.RegisterEnabled, common.PasswordRegisterEnabled, common.EmailVerificationEnabled = register, password, verification
+	})
+	engine := gin.New()
+	engine.POST("/api/user/register", Register)
+	post := func(user model.User) string {
+		body, err := common.Marshal(user)
+		require.NoError(t, err)
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/user/register", strings.NewReader(string(body))))
+		return rec.Body.String()
+	}
+
+	assert.Contains(t, post(model.User{Username: "noemail", Password: "Test-password-123"}),
+		`"message_key":"Please enter your email"`)
+	assert.Contains(t, post(model.User{Username: "badomain", Password: "Test-password-123", Email: "user@example.org"}),
+		`"message_key":"This email address is not allowed by the administrator's email policy."`)
+	require.Contains(t, post(model.User{Username: "qquser", Password: "Test-password-123", Email: "QQUser@QQ.com"}),
+		`"success":true`)
+	var stored model.User
+	require.NoError(t, model.DB.Where("username = ?", "qquser").First(&stored).Error)
+	assert.Equal(t, "qquser@qq.com", stored.Email)
+	assert.Contains(t, post(model.User{Username: "qquser2", Password: "Test-password-123", Email: "qquser@qq.com"}),
+		`"message_key":"Email address is already in use"`)
+}
+
 func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	require.NoError(t, i18n.Init())
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
