@@ -629,6 +629,7 @@ func TokenAuth() func(c *gin.Context) {
 		}
 
 		userCache.WriteContext(c)
+		c.Set("role", userCache.Role)
 
 		userGroup := userCache.Group
 		tokenGroup := token.Group

@@ -19,6 +19,10 @@ const maxRateLimitDurationSeconds = 24 * 60 * 60
 const maxModelRequestRateLimitCount int64 = math.MaxInt64 / maxRateLimitDurationSeconds
 
 var ModelRequestRateLimitEnabled = false
+
+// UserConcurrentRequestLimit caps simultaneous relay requests per user
+// (admin/root exempt); <= 0 disables the cap.
+var UserConcurrentRequestLimit = 3
 var ModelRequestRateLimitDurationMinutes = 1
 var ModelRequestRateLimitCount = 0
 var ModelRequestRateLimitSuccessCount = 1000
