@@ -7833,6 +7833,12 @@
     "Zhipu": "智譜",
     "Zhipu GLM": "智譜GLM",
     "Zhipu V4": "智譜 V4",
-    "Zoom": "縮放"
+    "Zoom": "縮放",
+    "Invitation code": "邀請碼",
+    "Enter invitation code": "請輸入邀請碼",
+    "Please enter an invitation code": "請輸入邀請碼",
+    "Invalid invitation code": "邀請碼無效",
+    "Invitation codes": "邀請碼管理",
+    "Generate invitation codes": "產生邀請碼"
   }
 }

@@ -7833,6 +7833,12 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Invitation code": "Code d'invitation",
+    "Enter invitation code": "Saisissez le code d'invitation",
+    "Please enter an invitation code": "Veuillez saisir un code d'invitation",
+    "Invalid invitation code": "Code d'invitation invalide",
+    "Invitation codes": "Codes d'invitation",
+    "Generate invitation codes": "Générer des codes d'invitation"
   }
 }

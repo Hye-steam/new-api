@@ -261,6 +261,13 @@ func Register(c *gin.Context) {
 		common.ApiErrorT(c, "Invalid input {{error}}", map[string]any{"error": err.Error()})
 		return
 	}
+	// Registration is invite-only: an admin-generated invitation code
+	// (sent in aff_code) is required and consumed on success.
+	inviteCode := strings.TrimSpace(user.AffCode)
+	if inviteCode == "" {
+		common.ApiErrorT(c, "Please enter an invitation code")
+		return
+	}
 	// An email address is always required to register. When email
 	// verification is disabled no code is sent or checked, but the address
 	// must still be valid, use an allowlisted domain, and be unused.
@@ -305,22 +312,26 @@ func Register(c *gin.Context) {
 		common.ApiErrorT(c, "Username already exists or has been deleted")
 		return
 	}
+	inviteCodeId, err := model.ClaimInviteCode(inviteCode)
+	if err != nil {
+		common.ApiErrorT(c, "Invalid invitation code")
+		return
+	}
 	// Allow correcting a taken username, then claim the code atomically before insertion.
 	if requireVerification && !common.ConsumeCodeWithKey(email, user.VerificationCode, common.EmailVerificationPurpose) {
+		model.ReleaseInviteCode(inviteCodeId)
 		common.ApiErrorT(c, "Verification code is incorrect or has expired")
 		return
 	}
-	affCode := user.AffCode // this code is the inviter's code, not the user's own code
-	inviterId, _ := model.GetUserIdByAffCode(affCode)
 	cleanUser := model.User{
 		Username:    user.Username,
 		Password:    user.Password,
 		Email:       email,
 		DisplayName: user.Username,
-		InviterId:   inviterId,
 		Role:        common.RoleCommonUser, // 明确设置角色为普通用户
 	}
-	if err := cleanUser.Insert(inviterId); err != nil {
+	if err := cleanUser.Insert(0); err != nil {
+		model.ReleaseInviteCode(inviteCodeId)
 		if errors.Is(err, model.ErrEmailAlreadyTaken) {
 			common.ApiErrorT(c, "Email address is already in use")
 			return
@@ -335,6 +346,7 @@ func Register(c *gin.Context) {
 		common.ApiErrorT(c, "User registration failed or user ID retrieval failed")
 		return
 	}
+	model.MarkInviteCodeUsedBy(inviteCodeId, insertedUser.Id)
 	// 生成默认令牌
 	if constant.GenerateDefaultToken {
 		key, err := common.GenerateKey()

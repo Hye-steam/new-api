@@ -7833,6 +7833,12 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Invitation code": "Mã mời",
+    "Enter invitation code": "Nhập mã mời",
+    "Please enter an invitation code": "Vui lòng nhập mã mời",
+    "Invalid invitation code": "Mã mời không hợp lệ",
+    "Invitation codes": "Quản lý mã mời",
+    "Generate invitation codes": "Tạo mã mời"
   }
 }

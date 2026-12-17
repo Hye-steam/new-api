@@ -96,6 +96,7 @@ export function SignUpForm({
       email: '',
       password: '',
       confirmPassword: '',
+      aff_code: '',
     },
   })
   const passwordValue = useWatch({ control: form.control, name: 'password' })
@@ -148,7 +149,12 @@ export function SignUpForm({
     const aff = new URLSearchParams(window.location.search).get('aff')?.trim()
     if (aff) {
       saveAffiliateCode(aff)
+      form.setValue('aff_code', aff)
+    } else {
+      const saved = getAffiliateCode()
+      if (saved) form.setValue('aff_code', saved)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function onSubmit(data: z.infer<typeof registerFormSchema>) {
@@ -187,7 +193,7 @@ export function SignUpForm({
         password: data.password,
         email: data.email || undefined,
         verification_code: verificationCode || undefined,
-        aff_code: getAffiliateCode(),
+        aff_code: data.aff_code.trim(),
         turnstile: turnstileToken,
       })
 
@@ -351,6 +357,25 @@ export function SignUpForm({
                   placeholder={t('name@example.com')}
                   type='email'
                   autoComplete='email'
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* Invitation Code Field (required) */}
+        <FormField
+          control={form.control}
+          name='aff_code'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('Invitation code')}</FormLabel>
+              <FormControl>
+                <Input
+                  placeholder={t('Enter invitation code')}
+                  autoComplete='off'
                   {...field}
                 />
               </FormControl>

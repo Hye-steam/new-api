@@ -82,6 +82,9 @@ it('keeps third-party registration available when password registration is close
 it('requires an email but sends no mail when email verification is off', async () => {
   await renderAuthPage(SignUp, { email_verification: false })
   expect(screen.getByRole('textbox', { name: /email/i })).toBeVisible()
+  expect(
+    screen.getByRole('textbox', { name: /invitation code/i })
+  ).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Send code' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Create account' })).toBeEnabled()
 })

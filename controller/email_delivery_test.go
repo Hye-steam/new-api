@@ -302,6 +302,8 @@ func TestPublicEmailResponsesDoNotWaitForDelivery(t *testing.T) {
 
 func TestRegistrationEmailRequiresSuccessfulLookupAndSingleUseCode(t *testing.T) {
 	db := setupManageUserTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.InviteCode{}))
+	require.NoError(t, db.Create(&model.InviteCode{Code: "invite-test-1", Status: model.InviteCodeStatusEnabled}).Error)
 	const email = "signup@example.org"
 	register, password, verification := common.RegisterEnabled, common.PasswordRegisterEnabled, common.EmailVerificationEnabled
 	common.RegisterEnabled, common.PasswordRegisterEnabled, common.EmailVerificationEnabled = true, true, true
@@ -356,7 +358,7 @@ func TestRegistrationEmailRequiresSuccessfulLookupAndSingleUseCode(t *testing.T)
 	require.NoError(t, WaitForAccountEmails(t.Context()))
 	require.JSONEq(t, accepted, rec.Body.String())
 	available := rec
-	body, err := common.Marshal(model.User{Username: "signup", Password: "Test-password-123", Email: email, VerificationCode: code})
+	body, err := common.Marshal(model.User{Username: "signup", Password: "Test-password-123", Email: email, VerificationCode: code, AffCode: "invite-test-1"})
 	require.NoError(t, err)
 	rec = httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/user/register", strings.NewReader(string(body))))
@@ -379,7 +381,13 @@ func TestRegistrationEmailRequiresSuccessfulLookupAndSingleUseCode(t *testing.T)
 }
 
 func TestRegistrationRequiresAllowlistedEmailWithoutVerificationCode(t *testing.T) {
-	setupManageUserTestDB(t)
+	db := setupManageUserTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.InviteCode{}))
+	require.NoError(t, db.Create(&[]model.InviteCode{
+		{Code: "invite-test-2", Status: model.InviteCodeStatusEnabled},
+		{Code: "invite-test-3", Status: model.InviteCodeStatusEnabled},
+		{Code: "invite-disabled", Status: model.InviteCodeStatusDisabled},
+	}).Error)
 	register, password, verification := common.RegisterEnabled, common.PasswordRegisterEnabled, common.EmailVerificationEnabled
 	common.RegisterEnabled, common.PasswordRegisterEnabled, common.EmailVerificationEnabled = true, true, false
 	t.Cleanup(func() {
@@ -395,17 +403,25 @@ func TestRegistrationRequiresAllowlistedEmailWithoutVerificationCode(t *testing.
 		return rec.Body.String()
 	}
 
-	assert.Contains(t, post(model.User{Username: "noemail", Password: "Test-password-123"}),
+	assert.Contains(t, post(model.User{Username: "noinvite", Password: "Test-password-123", Email: "noinvite@qq.com"}),
+		`"message_key":"Please enter an invitation code"`)
+	assert.Contains(t, post(model.User{Username: "badinvite", Password: "Test-password-123", Email: "badinvite@qq.com", AffCode: "nope"}),
+		`"message_key":"Invalid invitation code"`)
+	assert.Contains(t, post(model.User{Username: "disabledinvite", Password: "Test-password-123", Email: "disabled@qq.com", AffCode: "invite-disabled"}),
+		`"message_key":"Invalid invitation code"`)
+	assert.Contains(t, post(model.User{Username: "noemail", Password: "Test-password-123", AffCode: "invite-test-2"}),
 		`"message_key":"Please enter your email"`)
-	assert.Contains(t, post(model.User{Username: "badomain", Password: "Test-password-123", Email: "user@example.org"}),
+	assert.Contains(t, post(model.User{Username: "badomain", Password: "Test-password-123", Email: "user@example.org", AffCode: "invite-test-2"}),
 		`"message_key":"This email address is not allowed by the administrator's email policy."`)
-	require.Contains(t, post(model.User{Username: "qquser", Password: "Test-password-123", Email: "QQUser@QQ.com"}),
+	require.Contains(t, post(model.User{Username: "qquser", Password: "Test-password-123", Email: "QQUser@QQ.com", AffCode: "invite-test-2"}),
 		`"success":true`)
 	var stored model.User
 	require.NoError(t, model.DB.Where("username = ?", "qquser").First(&stored).Error)
 	assert.Equal(t, "qquser@qq.com", stored.Email)
-	assert.Contains(t, post(model.User{Username: "qquser2", Password: "Test-password-123", Email: "qquser@qq.com"}),
+	assert.Contains(t, post(model.User{Username: "qquser2", Password: "Test-password-123", Email: "qquser@qq.com", AffCode: "invite-test-3"}),
 		`"message_key":"Email address is already in use"`)
+	assert.Contains(t, post(model.User{Username: "reuse", Password: "Test-password-123", Email: "reuse@qq.com", AffCode: "invite-test-2"}),
+		`"message_key":"Invalid invitation code"`, "used invite codes cannot register again")
 }
 
 func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
