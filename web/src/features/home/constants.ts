@@ -57,27 +57,19 @@ export const GATEWAY_FEATURES = [
   'Pass-Through',
 ] as const
 
-// Stats section - Default statistics
+// Stats section - qualitative highlights (no fabricated metrics)
 export const DEFAULT_STATS = [
+  { value: 'API', suffix: '', description: 'OpenAI Compatible' },
+  { value: 'Streaming', suffix: '', description: 'Streaming responses' },
   {
-    value: '50',
-    suffix: '+',
-    description: 'upstream services integrated',
+    value: 'Daily Check-in',
+    suffix: '',
+    description: 'Daily check-in rewards',
   },
   {
-    value: '100',
-    suffix: '+',
-    description: 'model billing support',
-  },
-  {
-    value: '50',
-    suffix: '+',
-    description: 'compatible API routes',
-  },
-  {
-    value: '10',
-    suffix: '+',
-    description: 'scheduling controls',
+    value: 'Invite Code',
+    suffix: '',
+    description: 'Invite-only registration',
   },
 ] as const
 

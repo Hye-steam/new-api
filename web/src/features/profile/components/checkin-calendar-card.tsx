@@ -41,6 +41,7 @@ import {
   TooltipTrigger,
   TooltipProvider,
 } from '@/components/ui/tooltip'
+import { toIntlLocale } from '@/i18n/languages'
 import { formatQuotaWithCurrency } from '@/lib/currency'
 import dayjs from '@/lib/dayjs'
 import { handleServerError } from '@/lib/handle-server-error'
@@ -61,7 +62,7 @@ export function CheckinCalendarCard({
   turnstileEnabled,
   turnstileSiteKey,
 }: CheckinCalendarCardProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
@@ -219,7 +220,14 @@ export function CheckinCalendarCard({
     return days
   }, [currentMonth])
 
-  const weekDays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+  const weekDayFormatter = new Intl.DateTimeFormat(
+    toIntlLocale(i18n.resolvedLanguage || i18n.language),
+    { weekday: 'short' }
+  )
+  // 2026-12-13 is a Sunday; format that week in the UI language.
+  const weekDays = Array.from({ length: 7 }, (_, i) =>
+    weekDayFormatter.format(new Date(2026, 11, 13 + i))
+  )
 
   if (!checkinEnabled) {
     return null
