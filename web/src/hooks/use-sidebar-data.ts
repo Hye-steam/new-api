@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import {
   Activity,
   Box,
+  CalendarCheck,
   ClipboardList,
   CreditCard,
   FileText,
@@ -41,6 +42,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import type { SidebarBadges, SidebarData } from '@/components/layout/types'
+import { useStatus } from '@/hooks/use-status'
 import { ROLE } from '@/lib/roles'
 
 /**
@@ -51,6 +53,8 @@ import { ROLE } from '@/lib/roles'
  */
 export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   const { t } = useTranslation()
+  const { status } = useStatus()
+  const checkinEnabled = status?.checkin_enabled === true
 
   return {
     navGroups: [
@@ -122,6 +126,16 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/profile',
             icon: User,
           },
+          ...(checkinEnabled
+            ? [
+                {
+                  title: t('Daily Check-in'),
+                  url: '/profile#checkin',
+                  configUrls: ['/profile'],
+                  icon: CalendarCheck,
+                },
+              ]
+            : []),
           {
             title: t('Security & Access'),
             url: '/security',

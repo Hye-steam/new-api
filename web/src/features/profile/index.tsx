@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useEffect } from 'react'
+
 import { Main } from '@/components/layout'
 import {
   CardStaggerContainer,
@@ -46,6 +48,14 @@ export function Profile() {
   const quotaRemindEnabled = status?.quota_remind_enabled !== false
   const quotaRemindThreshold = status?.quota_remind_threshold ?? 0
 
+  useEffect(() => {
+    if (window.location.hash === '#checkin') {
+      document
+        .getElementById('checkin')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [checkinEnabled])
+
   return (
     <Main>
       <div className='min-h-0 flex-1 overflow-auto px-3 py-3 sm:px-4 sm:py-6'>
@@ -72,11 +82,13 @@ export function Profile() {
 
               <div className='space-y-4 sm:space-y-6 xl:sticky xl:top-6'>
                 {checkinEnabled && (
-                  <CheckinCalendarCard
-                    checkinEnabled={checkinEnabled}
-                    turnstileEnabled={turnstileEnabled}
-                    turnstileSiteKey={turnstileSiteKey}
-                  />
+                  <div id='checkin' className='scroll-mt-6'>
+                    <CheckinCalendarCard
+                      checkinEnabled={checkinEnabled}
+                      turnstileEnabled={turnstileEnabled}
+                      turnstileSiteKey={turnstileSiteKey}
+                    />
+                  </div>
                 )}
                 {canConfigureSidebar && <SidebarModulesCard />}
               </div>
