@@ -7839,6 +7839,9 @@
     "Please enter an invitation code": "Vui lòng nhập mã mời",
     "Invalid invitation code": "Mã mời không hợp lệ",
     "Invitation codes": "Quản lý mã mời",
-    "Generate invitation codes": "Tạo mã mời"
+    "Generate invitation codes": "Tạo mã mời",
+    "Current streak": "Chuỗi hiện tại",
+    "Streak bonus": "Thưởng chuỗi",
+    "days": "ngày"
   }
 }

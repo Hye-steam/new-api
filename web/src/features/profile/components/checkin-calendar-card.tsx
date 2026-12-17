@@ -147,7 +147,7 @@ export function CheckinCalendarCard({
         const res = await performCheckin(token)
         if (res.success && res.data) {
           toast.success(
-            `${t('Check-in successful! Received')} ${formatQuotaWithCurrency(res.data.quota_awarded)}`
+            `${t('Check-in successful! Received')} ${formatQuotaWithCurrency(res.data.quota_awarded)}${res.data.bonus_quota ? ` (${t('Streak bonus')} +${formatQuotaWithCurrency(res.data.bonus_quota)})` : ''}`
           )
           refetch()
           setTurnstileModalVisible(false)
@@ -321,6 +321,7 @@ export function CheckinCalendarCard({
                   {checkedToday && todayAward !== undefined
                     ? `${t('Today')} +${formatQuotaWithCurrency(todayAward)}`
                     : t('Check in daily to receive random quota rewards')}
+                  {checkinData?.stats?.current_streak ? ` · ${t('Current streak')}: ${checkinData.stats.current_streak} ${t('days')}` : ''}
                 </p>
               </div>
             </button>

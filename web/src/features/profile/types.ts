@@ -204,6 +204,8 @@ export interface CheckinRecord {
   checkin_date: string
   /** Quota awarded for this check-in */
   quota_awarded: number
+  streak?: number
+  bonus_quota?: number
 }
 
 /**
@@ -220,6 +222,7 @@ export interface CheckinStats {
   checkin_count: number
   /** Check-in records for the queried month */
   records: CheckinRecord[]
+  current_streak?: number
 }
 
 /**
@@ -236,6 +239,7 @@ export interface CheckinStatusResponse {
  * Check-in action response
  */
 export interface CheckinResponse {
-  /** Quota awarded for this check-in */
   quota_awarded: number
+  streak?: number
+  bonus_quota?: number
 }

@@ -15,6 +15,8 @@ type Checkin struct {
 	UserId       int    `json:"user_id" gorm:"not null;uniqueIndex:idx_user_checkin_date"`
 	CheckinDate  string `json:"checkin_date" gorm:"type:varchar(10);not null;uniqueIndex:idx_user_checkin_date"` // 格式: YYYY-MM-DD
 	QuotaAwarded int    `json:"quota_awarded" gorm:"not null"`
+	Streak       int    `json:"streak" gorm:"not null;default:0"`
+	BonusQuota   int    `json:"bonus_quota" gorm:"not null;default:0"`
 	CreatedAt    int64  `json:"created_at" gorm:"bigint"`
 }
 
@@ -22,6 +24,43 @@ type Checkin struct {
 type CheckinRecord struct {
 	CheckinDate  string `json:"checkin_date"`
 	QuotaAwarded int    `json:"quota_awarded"`
+	Streak       int    `json:"streak"`
+	BonusQuota   int    `json:"bonus_quota"`
+}
+
+var checkinStreakBonuses = map[int]int{3: 20000, 7: 50000, 15: 100000, 30: 200000}
+
+func checkinNow() time.Time {
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		return time.Now()
+	}
+	return time.Now().In(loc)
+}
+
+// streakEndingOn counts consecutive check-in days ending on end (inclusive).
+func streakEndingOn(dates map[string]bool, end time.Time) int {
+	streak := 0
+	for d := end; dates[d.Format("2006-01-02")]; d = d.AddDate(0, 0, -1) {
+		streak++
+	}
+	return streak
+}
+
+func currentCheckinStreak(userId int) (int, error) {
+	now := checkinNow()
+	var rows []Checkin
+	if err := DB.Where("user_id = ? AND checkin_date >= ?", userId, now.AddDate(0, 0, -90).Format("2006-01-02")).Find(&rows).Error; err != nil {
+		return 0, err
+	}
+	dates := map[string]bool{}
+	for _, r := range rows {
+		dates[r.CheckinDate] = true
+	}
+	if dates[now.Format("2006-01-02")] {
+		return streakEndingOn(dates, now), nil
+	}
+	return streakEndingOn(dates, now.AddDate(0, 0, -1)), nil
 }
 
 func (Checkin) TableName() string {
@@ -40,7 +79,7 @@ func GetUserCheckinRecords(userId int, startDate, endDate string) ([]Checkin, er
 
 // HasCheckedInToday 检查用户今天是否已签到
 func HasCheckedInToday(userId int) (bool, error) {
-	today := time.Now().Format("2006-01-02")
+	today := checkinNow().Format("2006-01-02")
 	var count int64
 	err := DB.Model(&Checkin{}).
 		Where("user_id = ? AND checkin_date = ?", userId, today).
@@ -72,11 +111,20 @@ func UserCheckin(userId int) (*Checkin, error) {
 		quotaAwarded = setting.MinQuota + rand.Intn(setting.MaxQuota-setting.MinQuota+1)
 	}
 
-	today := time.Now().Format("2006-01-02")
+	prevStreak, err := currentCheckinStreak(userId)
+	if err != nil {
+		return nil, err
+	}
+	streak := prevStreak + 1
+	bonus := checkinStreakBonuses[streak]
+	quotaAwarded += bonus
+	today := checkinNow().Format("2006-01-02")
 	checkin := &Checkin{
 		UserId:       userId,
 		CheckinDate:  today,
 		QuotaAwarded: quotaAwarded,
+		Streak:       streak,
+		BonusQuota:   bonus,
 		CreatedAt:    time.Now().Unix(),
 	}
 
@@ -158,11 +206,14 @@ func GetUserCheckinStats(userId int, month string) (map[string]any, error) {
 		checkinRecords[i] = CheckinRecord{
 			CheckinDate:  r.CheckinDate,
 			QuotaAwarded: r.QuotaAwarded,
+			Streak:       r.Streak,
+			BonusQuota:   r.BonusQuota,
 		}
 	}
 
 	// 检查今天是否已签到
 	hasCheckedToday, _ := HasCheckedInToday(userId)
+	currentStreak, _ := currentCheckinStreak(userId)
 
 	// 获取用户所有时间的签到统计
 	var totalCheckins int64
@@ -175,6 +226,8 @@ func GetUserCheckinStats(userId int, month string) (map[string]any, error) {
 		"total_checkins":   totalCheckins,   // 所有时间累计签到次数
 		"checkin_count":    len(records),    // 本月签到次数
 		"checked_in_today": hasCheckedToday, // 今天是否已签到
+		"current_streak":   currentStreak,
+		"streak_bonuses":   checkinStreakBonuses,
 		"records":          checkinRecords,  // 本月签到记录详情（不含id和user_id）
 	}, nil
 }

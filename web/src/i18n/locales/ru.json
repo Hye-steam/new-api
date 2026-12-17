@@ -7839,6 +7839,9 @@
     "Please enter an invitation code": "Введите код приглашения",
     "Invalid invitation code": "Недействительный код приглашения",
     "Invitation codes": "Коды приглашений",
-    "Generate invitation codes": "Создать коды приглашений"
+    "Generate invitation codes": "Создать коды приглашений",
+    "Current streak": "Текущая серия",
+    "Streak bonus": "Бонус за серию",
+    "days": "дн."
   }
 }

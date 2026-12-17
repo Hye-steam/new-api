@@ -7839,6 +7839,9 @@
     "Please enter an invitation code": "招待コードを入力してください",
     "Invalid invitation code": "招待コードが無効です",
     "Invitation codes": "招待コード管理",
-    "Generate invitation codes": "招待コードを生成"
+    "Generate invitation codes": "招待コードを生成",
+    "Current streak": "連続チェックイン",
+    "Streak bonus": "連続ボーナス",
+    "days": "日"
   }
 }

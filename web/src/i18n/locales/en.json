@@ -7839,6 +7839,9 @@
     "Please enter an invitation code": "Please enter an invitation code",
     "Invalid invitation code": "Invalid invitation code",
     "Invitation codes": "Invitation codes",
-    "Generate invitation codes": "Generate invitation codes"
+    "Generate invitation codes": "Generate invitation codes",
+    "Current streak": "Current streak",
+    "Streak bonus": "Streak bonus",
+    "days": "days"
   }
 }

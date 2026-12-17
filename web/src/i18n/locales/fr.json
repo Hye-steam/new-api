@@ -7839,6 +7839,9 @@
     "Please enter an invitation code": "Veuillez saisir un code d'invitation",
     "Invalid invitation code": "Code d'invitation invalide",
     "Invitation codes": "Codes d'invitation",
-    "Generate invitation codes": "Générer des codes d'invitation"
+    "Generate invitation codes": "Générer des codes d'invitation",
+    "Current streak": "Série actuelle",
+    "Streak bonus": "Bonus de série",
+    "days": "jours"
   }
 }

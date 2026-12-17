@@ -7839,6 +7839,9 @@
     "Please enter an invitation code": "請輸入邀請碼",
     "Invalid invitation code": "邀請碼無效",
     "Invitation codes": "邀請碼管理",
-    "Generate invitation codes": "產生邀請碼"
+    "Generate invitation codes": "產生邀請碼",
+    "Current streak": "連續簽到",
+    "Streak bonus": "連續簽到獎勵",
+    "days": "天"
   }
 }
