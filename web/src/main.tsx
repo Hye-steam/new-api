@@ -100,7 +100,7 @@ if (!rootElement) {
     /* empty */
   }
 })()
-if (!rootElement.innerHTML) {
+rootElement.replaceChildren()
   const root = ReactDOM.createRoot(rootElement)
   root.render(
     <StrictMode>
@@ -115,4 +115,3 @@ if (!rootElement.innerHTML) {
       </QueryClientProvider>
     </StrictMode>
   )
-}
