@@ -36,6 +36,43 @@
   </head>
 
   <body>
-    <div id="root" translate="no" class="notranslate"></div>
+    <div id="root" translate="no" class="notranslate">
+      <!-- First-paint placeholder: replaced when React mounts. Inline only,
+           so slow bundle downloads never show a blank black/white page. -->
+      <style>
+        #app-loading {
+          min-height: 100dvh;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 16px;
+          font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+          background: #fff;
+          color: #52525b;
+        }
+        html.dark #app-loading {
+          background: #09090b;
+          color: #a1a1aa;
+        }
+        #app-loading .spinner {
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          border: 3px solid rgba(128, 128, 128, 0.25);
+          border-top-color: #7c3aed;
+          animation: app-loading-spin 0.8s linear infinite;
+        }
+        @keyframes app-loading-spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+      </style>
+      <div id="app-loading" role="status" aria-label="VantaCode 加载中">
+        <div class="spinner" aria-hidden="true"></div>
+        <div>VantaCode 加载中…</div>
+      </div>
+    </div>
   </body>
 </html>
