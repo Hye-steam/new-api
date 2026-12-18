@@ -28,7 +28,7 @@ type CheckinRecord struct {
 	BonusQuota   int    `json:"bonus_quota"`
 }
 
-var checkinStreakBonuses = map[int]int{3: 20000, 7: 50000, 15: 100000, 30: 200000}
+var checkinStreakBonuses = map[int]int{3: 500000, 7: 1000000, 15: 2500000, 30: 5000000}
 
 func checkinNow() time.Time {
 	loc, err := time.LoadLocation("Asia/Shanghai")
