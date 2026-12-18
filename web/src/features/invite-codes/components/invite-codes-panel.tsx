@@ -145,6 +145,16 @@ export function InviteCodesPanel() {
           <Plus />
           {t('Generate invitation codes')}
         </Button>
+        <CopyButton
+          variant='outline'
+          size='default'
+          value={codes
+            .filter((c) => c.status === 1)
+            .map((c) => c.code)
+            .join('\n')}
+        >
+          批量复制可用邀请码
+        </CopyButton>
         {!isLoading && (
           <span className='text-muted-foreground ml-auto text-sm'>
             {codes.length}
