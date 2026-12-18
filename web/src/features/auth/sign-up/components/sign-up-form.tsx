@@ -379,6 +379,9 @@ export function SignUpForm({
                   {...field}
                 />
               </FormControl>
+              <p className='text-muted-foreground text-sm'>
+                还没邀请码？进QQ群获取：1094669183
+              </p>
               <FormMessage />
             </FormItem>
           )}
