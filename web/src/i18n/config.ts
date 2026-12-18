@@ -21,29 +21,60 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
 
 import { convertDetectedLanguage } from './languages'
-import en from './locales/en.json'
-import fr from './locales/fr.json'
-import ja from './locales/ja.json'
-import ru from './locales/ru.json'
-import vi from './locales/vi.json'
-import zhTW from './locales/zh-TW.json'
-import zhCN from './locales/zh.json'
 
-export const resources = {
-  en,
-  zhCN,
-  fr,
-  ru,
-  ja,
-  vi,
-  zhTW,
-} as const
+// Locale bundles are ~570-850KB each; importing all seven eagerly put
+// ~4.6MB (gzip ~1.27MB) into the entry chunk. Load only the active
+// language as its own async chunk, others on language switch.
+type LocaleModule = { default: { translation: Record<string, string> } }
 
-i18n
+const localeLoaders: Record<string, () => Promise<LocaleModule>> = {
+  en: () => import('./locales/en.json') as Promise<LocaleModule>,
+  zhCN: () => import('./locales/zh.json') as Promise<LocaleModule>,
+  fr: () => import('./locales/fr.json') as Promise<LocaleModule>,
+  ru: () => import('./locales/ru.json') as Promise<LocaleModule>,
+  ja: () => import('./locales/ja.json') as Promise<LocaleModule>,
+  vi: () => import('./locales/vi.json') as Promise<LocaleModule>,
+  zhTW: () => import('./locales/zh-TW.json') as Promise<LocaleModule>,
+}
+
+const loadedLanguages = new Set<string>()
+const pendingLanguages = new Map<string, Promise<void>>()
+
+export function loadLanguage(language: string): Promise<void> {
+  const detected = convertDetectedLanguage(language)
+  const code = detected.startsWith('zh')
+    ? detected
+    : detected.split('-')[0].toLowerCase()
+  if (!localeLoaders[code]) return Promise.resolve()
+  if (loadedLanguages.has(code)) return Promise.resolve()
+  const pending = pendingLanguages.get(code)
+  if (pending) return pending
+  const task = localeLoaders[code]()
+    .then((mod) => {
+      i18n.addResourceBundle(
+        code,
+        'translation',
+        mod.default.translation,
+        true,
+        true
+      )
+      loadedLanguages.add(code)
+    })
+    .catch(() => {
+      // Keys are English source text, so UI stays readable without a bundle.
+    })
+    .finally(() => {
+      pendingLanguages.delete(code)
+    })
+  pendingLanguages.set(code, task)
+  return task
+}
+
+void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources,
+    resources: {},
     fallbackLng: 'en',
     supportedLngs: ['en', 'zhCN', 'fr', 'ru', 'ja', 'vi', 'zhTW'],
     load: 'currentOnly',
@@ -60,5 +91,19 @@ i18n
       convertDetectedLanguage,
     },
   })
+
+i18n.on('languageChanged', (language) => {
+  void loadLanguage(language)
+})
+
+/** Resolves once the initially detected language bundle is available. */
+export const i18nReady: Promise<void> = loadLanguage(
+  i18n.resolvedLanguage || i18n.language || 'en'
+).then(() => {
+  // English fallback bundle loads in the background, off the first paint.
+  if ((i18n.resolvedLanguage || i18n.language) !== 'en') {
+    void loadLanguage('en')
+  }
+})
 
 export default i18n
