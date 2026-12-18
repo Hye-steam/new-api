@@ -7843,6 +7843,8 @@
     "Enter invitation code": "请输入邀请码",
     "Please enter an invitation code": "请输入邀请码",
     "Invalid invitation code": "邀请码无效",
+    "This invitation code has already been used": "这个邀请码已被使用",
+    "This invitation code has been disabled, please ask for a new one": "这个邀请码已被禁用，请重新获取一个",
     "Invitation codes": "邀请码管理",
     "Generate invitation codes": "生成邀请码",
     "Current streak": "连续签到",

@@ -7843,6 +7843,8 @@
     "Enter invitation code": "Nhập mã mời",
     "Please enter an invitation code": "Vui lòng nhập mã mời",
     "Invalid invitation code": "Mã mời không hợp lệ",
+    "This invitation code has already been used": "Mã mời này đã được sử dụng",
+    "This invitation code has been disabled, please ask for a new one": "Mã mời này đã bị vô hiệu hóa, vui lòng xin mã mới",
     "Invitation codes": "Quản lý mã mời",
     "Generate invitation codes": "Tạo mã mời",
     "Current streak": "Chuỗi hiện tại",

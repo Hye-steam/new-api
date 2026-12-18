@@ -263,7 +263,9 @@ func Register(c *gin.Context) {
 	}
 	// Registration is invite-only: an admin-generated invitation code
 	// (sent in aff_code) is required and consumed on success.
-	inviteCode := strings.TrimSpace(user.AffCode)
+	// Codes are copied out of chat messages, so drop any whitespace the
+	// copy picked up, not just the ends.
+	inviteCode := strings.Join(strings.Fields(user.AffCode), "")
 	if inviteCode == "" {
 		common.ApiErrorT(c, "Please enter an invitation code")
 		return
@@ -314,7 +316,14 @@ func Register(c *gin.Context) {
 	}
 	inviteCodeId, err := model.ClaimInviteCode(inviteCode)
 	if err != nil {
-		common.ApiErrorT(c, "Invalid invitation code")
+		switch {
+		case errors.Is(err, model.ErrInviteCodeUsed):
+			common.ApiErrorT(c, "This invitation code has already been used")
+		case errors.Is(err, model.ErrInviteCodeDisabled):
+			common.ApiErrorT(c, "This invitation code has been disabled, please ask for a new one")
+		default:
+			common.ApiErrorT(c, "Invalid invitation code")
+		}
 		return
 	}
 	// Allow correcting a taken username, then claim the code atomically before insertion.

@@ -408,7 +408,7 @@ func TestRegistrationRequiresAllowlistedEmailWithoutVerificationCode(t *testing.
 	assert.Contains(t, post(model.User{Username: "badinvite", Password: "Test-password-123", Email: "badinvite@qq.com", AffCode: "nope"}),
 		`"message_key":"Invalid invitation code"`)
 	assert.Contains(t, post(model.User{Username: "disabledinvite", Password: "Test-password-123", Email: "disabled@qq.com", AffCode: "invite-disabled"}),
-		`"message_key":"Invalid invitation code"`)
+		`"message_key":"This invitation code has been disabled, please ask for a new one"`)
 	assert.Contains(t, post(model.User{Username: "noemail", Password: "Test-password-123", AffCode: "invite-test-2"}),
 		`"message_key":"Please enter your email"`)
 	assert.Contains(t, post(model.User{Username: "badomain", Password: "Test-password-123", Email: "user@example.org", AffCode: "invite-test-2"}),
@@ -421,7 +421,7 @@ func TestRegistrationRequiresAllowlistedEmailWithoutVerificationCode(t *testing.
 	assert.Contains(t, post(model.User{Username: "qquser2", Password: "Test-password-123", Email: "qquser@qq.com", AffCode: "invite-test-3"}),
 		`"message_key":"Email address is already in use"`)
 	assert.Contains(t, post(model.User{Username: "reuse", Password: "Test-password-123", Email: "reuse@qq.com", AffCode: "invite-test-2"}),
-		`"message_key":"Invalid invitation code"`, "used invite codes cannot register again")
+		`"message_key":"This invitation code has already been used"`, "used invite codes cannot register again")
 }
 
 func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {

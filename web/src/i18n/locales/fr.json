@@ -7843,6 +7843,8 @@
     "Enter invitation code": "Saisissez le code d'invitation",
     "Please enter an invitation code": "Veuillez saisir un code d'invitation",
     "Invalid invitation code": "Code d'invitation invalide",
+    "This invitation code has already been used": "Ce code d'invitation a déjà été utilisé",
+    "This invitation code has been disabled, please ask for a new one": "Ce code d'invitation a été désactivé, veuillez en demander un nouveau",
     "Invitation codes": "Codes d'invitation",
     "Generate invitation codes": "Générer des codes d'invitation",
     "Current streak": "Série actuelle",

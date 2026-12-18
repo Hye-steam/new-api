@@ -13,6 +13,11 @@ const (
 	InviteCodeStatusUsed     = 3
 )
 
+var (
+	ErrInviteCodeUsed     = errors.New("invite code already used")
+	ErrInviteCodeDisabled = errors.New("invite code disabled")
+)
+
 // InviteCode is an admin-generated, single-use registration code.
 type InviteCode struct {
 	Id        int    `json:"id"`
@@ -60,11 +65,19 @@ func DisableInviteCode(id int) error {
 	return nil
 }
 
-// ClaimInviteCode atomically marks an enabled code as used.
+// ClaimInviteCode atomically marks an enabled code as used. A code that
+// exists but cannot be claimed reports why (used vs disabled) so the
+// registrant knows to ask for a fresh code instead of retrying.
 func ClaimInviteCode(code string) (int, error) {
 	var invite InviteCode
 	if err := DB.Where("code = ?", code).First(&invite).Error; err != nil {
 		return 0, err
+	}
+	switch invite.Status {
+	case InviteCodeStatusUsed:
+		return 0, ErrInviteCodeUsed
+	case InviteCodeStatusDisabled:
+		return 0, ErrInviteCodeDisabled
 	}
 	result := DB.Model(&InviteCode{}).
 		Where("id = ? AND status = ?", invite.Id, InviteCodeStatusEnabled).

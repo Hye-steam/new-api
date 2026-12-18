@@ -7843,6 +7843,8 @@
     "Enter invitation code": "Enter invitation code",
     "Please enter an invitation code": "Please enter an invitation code",
     "Invalid invitation code": "Invalid invitation code",
+    "This invitation code has already been used": "This invitation code has already been used",
+    "This invitation code has been disabled, please ask for a new one": "This invitation code has been disabled, please ask for a new one",
     "Invitation codes": "Invitation codes",
     "Generate invitation codes": "Generate invitation codes",
     "Current streak": "Current streak",

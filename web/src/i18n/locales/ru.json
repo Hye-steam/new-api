@@ -7843,6 +7843,8 @@
     "Enter invitation code": "Введите код приглашения",
     "Please enter an invitation code": "Введите код приглашения",
     "Invalid invitation code": "Недействительный код приглашения",
+    "This invitation code has already been used": "Этот код приглашения уже использован",
+    "This invitation code has been disabled, please ask for a new one": "Этот код приглашения отключён, запросите новый",
     "Invitation codes": "Коды приглашений",
     "Generate invitation codes": "Создать коды приглашений",
     "Current streak": "Текущая серия",
