@@ -3,7 +3,7 @@ package middleware
 import (
 	"bytes"
 	"fmt"
-	"io"
+	"io"; "log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -111,7 +111,7 @@ func ImageChatMiddleware() gin.HandlerFunc {
 		under := cw.ResponseWriter
 		c.Writer = under
 
-		respBody := cw.body.Bytes()
+		respBody := cw.body.Bytes(); log.Printf("[image-chat] status=%d stream=%v body=%.800s", cw.Status(), stream, string(respBody))
 		var md []string
 		seen := map[string]bool{}
 		for _, u := range imageURLRe.FindAllString(string(respBody), -1) {
@@ -151,7 +151,7 @@ func ImageChatMiddleware() gin.HandlerFunc {
 			fmt.Fprintf(under, "data: %s\n\n", chunk)
 			end, _ := common.Marshal(map[string]any{
 				"id": id, "object": "chat.completion.chunk", "created": created, "model": model,
-				"choices": []any{map[string]any{"index": 0, "delta": map[string]any{}, "finish_reason": "stop"}},
+				"choices": []any{map[string]any{"index": 0, "delta": map[string]any{}, "finish_reason": "stop"}}, "usage": map[string]any{"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
 			})
 			fmt.Fprintf(under, "data: %s\n\ndata: [DONE]\n\n", end)
 			under.Flush()
