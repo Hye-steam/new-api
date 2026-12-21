@@ -7852,9 +7852,4 @@
     "Regular member": "Membre régulier",
     "Only one account per IP and device is allowed": "Only one account per IP and device is allowed"
   },
-  "QQ group code": "QQ group code",
-  "Current code from the QQ group (admin exempt)": "Current code from the QQ group (admin exempt)",
-  "QQ group login code": "QQ group login code",
-  "Non-admin login requires this code; empty disables. Rotate it in the QQ group.": "Non-admin login requires this code; empty disables. Rotate it in the QQ group.",
-  "QQ group verification code is incorrect. Get the current code from the QQ group": "QQ group verification code is incorrect. Get the current code from the QQ group"
 }

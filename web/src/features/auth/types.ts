@@ -29,7 +29,6 @@ export interface LoginPayload {
   password: string
   turnstile?: string
   passwordEncryptionEnabled?: boolean
-  qqGroupCode?: string
 }
 
 export interface TwoFAPayload {

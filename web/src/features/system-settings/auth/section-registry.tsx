@@ -111,7 +111,6 @@ const AUTH_SECTIONS = [
           TurnstileCheckEnabled: settings.TurnstileCheckEnabled,
           TurnstileSiteKey: settings.TurnstileSiteKey,
           TurnstileSecretKey: settings.TurnstileSecretKey,
-          QQGroupLoginCode: settings.QQGroupLoginCode,
         }}
       />
     ),
