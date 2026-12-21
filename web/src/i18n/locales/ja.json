@@ -7849,6 +7849,7 @@
     "Generate invitation codes": "招待コードを生成",
     "Current streak": "連続チェックイン",
     "Streak bonus": "連続ボーナス",
-    "days": "日"
+    "Regular member": "通常会員",
+    "Only one account per IP and device is allowed": "Only one account per IP and device is allowed"
   }
 }

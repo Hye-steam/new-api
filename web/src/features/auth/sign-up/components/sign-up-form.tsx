@@ -195,6 +195,15 @@ export function SignUpForm({
         verification_code: verificationCode || undefined,
         aff_code: data.aff_code.trim(),
         turnstile: turnstileToken,
+        device_fingerprint: [
+          navigator.userAgent,
+          navigator.language,
+          screen.width,
+          screen.height,
+          screen.colorDepth,
+          Intl.DateTimeFormat().resolvedOptions().timeZone,
+          navigator.hardwareConcurrency || '',
+        ].join('|'),
       })
 
       if (res?.success) {

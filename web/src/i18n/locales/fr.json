@@ -7849,6 +7849,7 @@
     "Generate invitation codes": "Générer des codes d'invitation",
     "Current streak": "Série actuelle",
     "Streak bonus": "Bonus de série",
-    "days": "jours"
+    "Regular member": "Membre régulier",
+    "Only one account per IP and device is allowed": "Only one account per IP and device is allowed"
   }
 }

@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -240,6 +242,11 @@ func passwordRegistrationPolicy() (requireVerification bool, err error) {
 	return common.EmailVerificationEnabled, nil
 }
 
+func registrationHash(v string) string {
+	h := sha256.Sum256([]byte(v))
+	return hex.EncodeToString(h[:])
+}
+
 func Register(c *gin.Context) {
 	requireVerification, err := passwordRegistrationPolicy()
 	if err != nil {
@@ -314,6 +321,19 @@ func Register(c *gin.Context) {
 		common.ApiErrorT(c, "Username already exists or has been deleted")
 		return
 	}
+	// One account per IP and per device fingerprint.
+	ipHash := registrationHash(c.ClientIP())
+	deviceHash := ""
+	if fp := strings.TrimSpace(user.DeviceFingerprint); fp != "" {
+		deviceHash = registrationHash(fp)
+	}
+	if dup, err := model.RegistrationIdentityTaken(ipHash, deviceHash); err != nil {
+		common.ApiErrorT(c, "Database error, please contact the administrator")
+		return
+	} else if dup {
+		common.ApiErrorT(c, "Only one account per IP and device is allowed")
+		return
+	}
 	inviteCodeId, err := model.ClaimInviteCode(inviteCode)
 	if err != nil {
 		switch {
@@ -338,6 +358,8 @@ func Register(c *gin.Context) {
 		Email:       email,
 		DisplayName: user.Username,
 		Role:        common.RoleCommonUser, // 明确设置角色为普通用户
+		RegisterIpHash: ipHash,
+		RegisterDeviceHash: deviceHash,
 	}
 	if err := cleanUser.Insert(0); err != nil {
 		model.ReleaseInviteCode(inviteCodeId)

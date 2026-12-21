@@ -246,7 +246,7 @@ export function UsersTable() {
             columnId: 'group',
             title: t('User Group'),
             options: (groupsData?.data ?? []).map((group) => ({
-              label: group,
+              label: group === 'default' ? t('Regular member') : group,
               value: group,
             })),
             singleSelect: true,

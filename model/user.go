@@ -112,6 +112,9 @@ type User struct {
 	LastLoginAt          int64                      `json:"last_login_at" gorm:"default:0;column:last_login_at"`
 	AuthVersion          int64                      `json:"-" gorm:"type:bigint;not null;default:1;column:auth_version"`
 	AdminPermissions     map[string]map[string]bool `json:"admin_permissions,omitempty" gorm:"-:all"`
+	RegisterIpHash       string                     `json:"-" gorm:"type:varchar(64);column:register_ip_hash;index"`
+	RegisterDeviceHash   string                     `json:"-" gorm:"type:varchar(64);column:register_device_hash;index"`
+	DeviceFingerprint    string                     `json:"device_fingerprint" gorm:"-:all"`
 }
 
 func (user *User) ToBaseUser() *UserBase {
@@ -284,6 +287,20 @@ func generateDefaultSidebarConfigForRole(userRole int) string {
 }
 
 // CheckUserExistOrDeleted check if user exist or deleted, if not exist, return false, nil, if deleted or exist, return true, nil
+func RegistrationIdentityTaken(ipHash, deviceHash string) (bool, error) {
+	var count int64
+	q := DB.Model(&User{})
+	if deviceHash != "" {
+		q = q.Where("register_ip_hash = ? OR register_device_hash = ?", ipHash, deviceHash)
+	} else {
+		q = q.Where("register_ip_hash = ?", ipHash)
+	}
+	if err := q.Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
 func CheckUserExistOrDeleted(username string, email string) (bool, error) {
 	var user User
 

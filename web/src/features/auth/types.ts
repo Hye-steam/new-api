@@ -43,6 +43,7 @@ export interface RegisterPayload {
   verification_code?: string
   aff_code?: string
   turnstile?: string
+  device_fingerprint?: string
 }
 
 export interface PasswordResetPayload {

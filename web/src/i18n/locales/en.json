@@ -7849,6 +7849,7 @@
     "Generate invitation codes": "Generate invitation codes",
     "Current streak": "Current streak",
     "Streak bonus": "Streak bonus",
-    "days": "days"
+    "Regular member": "Regular member",
+    "Only one account per IP and device is allowed": "Only one account per IP and device is allowed"
   }
 }

@@ -7849,6 +7849,7 @@
     "Generate invitation codes": "生成邀请码",
     "Current streak": "连续签到",
     "Streak bonus": "连续签到奖励",
-    "days": "天"
+    "Regular member": "普通会员",
+    "Only one account per IP and device is allowed": "每个IP和设备只能注册一个账号"
   }
 }

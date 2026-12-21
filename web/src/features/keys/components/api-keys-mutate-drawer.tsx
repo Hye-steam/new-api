@@ -164,9 +164,11 @@ export function ApiKeysMutateDrawer({
   const models = modelsData?.data || []
   const groups = useMemo<ApiKeyGroupOption[]>(
     () =>
-      Object.entries(groupsData?.data || {}).map(([key, info]) => ({
-        value: key,
-        label: key,
+      Object.entries(groupsData?.data || {})
+        .filter(([key]) => key !== 'ROOT' && key !== '高级会员')
+        .map(([key, info]) => ({
+          value: key,
+          label: key === 'default' ? t('Regular member') : key,
         desc: info.desc ? translateServerText(t, info.desc) : key,
         ratio: info.ratio,
       })),
