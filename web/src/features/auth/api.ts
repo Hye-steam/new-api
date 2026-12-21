@@ -70,6 +70,7 @@ export async function login(payload: LoginPayload): Promise<LoginResponse> {
       `/api/user/login?turnstile=${turnstile}`,
       {
         username: payload.username,
+        qq_group_code: payload.qqGroupCode ?? '',
         ...passwordFields,
       },
       { skipAuthRefresh: true }

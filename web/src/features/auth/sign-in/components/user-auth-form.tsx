@@ -68,6 +68,7 @@ export function UserAuthForm({
   const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
   const [wechatCode, setWeChatCode] = useState('')
+  const [qqGroupCode, setQqGroupCode] = useState('')
   const [agreedToLegal, setAgreedToLegal] = useState(false)
   const [passkeySupported, setPasskeySupported] = useState(false)
   const [isPasskeyLoading, setIsPasskeyLoading] = useState(false)
@@ -173,6 +174,7 @@ export function UserAuthForm({
         password: data.password,
         turnstile: submittedTurnstileToken,
         passwordEncryptionEnabled: passwordLoginEncryptionEnabled,
+        qqGroupCode,
       })
 
       if (res.success) {
@@ -387,6 +389,17 @@ export function UserAuthForm({
                 </FormItem>
               )}
             />
+
+            <div className='grid gap-2'>
+              <Label htmlFor='qq-group-code'>{t('QQ group code')}</Label>
+              <Input
+                id='qq-group-code'
+                placeholder={t('Current code from the QQ group (admin exempt)')}
+                value={qqGroupCode}
+                onChange={(e) => setQqGroupCode(e.target.value)}
+                autoComplete='off'
+              />
+            </div>
 
             {/* Submit Button */}
             <Button

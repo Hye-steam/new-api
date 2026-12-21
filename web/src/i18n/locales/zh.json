@@ -2992,7 +2992,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相关项目",
     "footer.defaultCopyright": "版权所有。",
-    "footer.new\u0061pi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
+    "footer.newapi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
     "For a stronger password": "让密码更强",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "高级自定义渠道仅对 /v1/responses 且不做协议转换的路由生效。",
     "For channels added after May 10, 2025, no need to remove \".\" from model names during deployment": "对于 2025 年 5 月 10 日之后添加的渠道，在部署时无需从模型名称中移除 \".\"",
@@ -7851,5 +7851,10 @@
     "Streak bonus": "连续签到奖励",
     "Regular member": "普通会员",
     "Only one account per IP and device is allowed": "每个IP和设备只能注册一个账号"
-  }
+  },
+  "QQ group code": "QQ群口令",
+  "Current code from the QQ group (admin exempt)": "QQ群当前口令（管理员免填）",
+  "QQ group login code": "QQ群登录口令",
+  "Non-admin login requires this code; empty disables. Rotate it in the QQ group.": "非管理员登录需填此口令，留空关闭。在QQ群内轮换。",
+  "QQ group verification code is incorrect. Get the current code from the QQ group": "QQ群口令不正确，请到QQ群获取当前口令"
 }

@@ -47,6 +47,7 @@ const botProtectionSchema = z.object({
   TurnstileCheckEnabled: z.boolean(),
   TurnstileSiteKey: z.string().optional(),
   TurnstileSecretKey: z.string().optional(),
+  QQGroupLoginCode: z.string().optional(),
 })
 
 type BotProtectionFormValues = z.infer<typeof botProtectionSchema>
@@ -152,6 +153,22 @@ export function BotProtectionSection({
                     autoComplete='new-password'
                     {...field}
                   />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='QQGroupLoginCode'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('QQ group login code')}</FormLabel>
+                <FormDescription>
+                  {t('Non-admin login requires this code; empty disables. Rotate it in the QQ group.')}
+                </FormDescription>
+                <FormControl>
+                  <Input autoComplete='off' {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

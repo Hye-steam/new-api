@@ -34,6 +34,7 @@ type LoginRequest struct {
 	Password          string `json:"password"`
 	PasswordEncrypted string `json:"password_encrypted"`
 	EncryptionKeyID   string `json:"encryption_key_id"`
+	QQGroupCode       string `json:"qq_group_code"`
 }
 
 func GetPasswordEncryptionKey(c *gin.Context) {
@@ -108,6 +109,14 @@ func Login(c *gin.Context) {
 		return
 	}
 
+	// QQ group dynamic code: admin exempt, empty option disables.
+	common.OptionMapRWMutex.RLock()
+	qqCode := strings.TrimSpace(common.OptionMap["QQGroupLoginCode"])
+	common.OptionMapRWMutex.RUnlock()
+	if qqCode != "" && user.Role < common.RoleAdminUser && strings.TrimSpace(loginRequest.QQGroupCode) != qqCode {
+		common.ApiErrorT(c, "QQ group verification code is incorrect. Get the current code from the QQ group")
+		return
+	}
 	setupLogin(&user, nil, c)
 }
 

@@ -2992,7 +2992,7 @@
     "footer.columns.related.links.oneApi": "1つのAPI",
     "footer.columns.related.title": "関連プロジェクト",
     "footer.defaultCopyright": "すべての権利を留保します。",
-    "footer.new\u0061pi.projectAttributionSuffix": "すべての権利を留保します。プロジェクトコントリビューターにより設計・開発されています。",
+    "footer.newapi.projectAttributionSuffix": "すべての権利を留保します。プロジェクトコントリビューターにより設計・開発されています。",
     "For a stronger password": "より強いパスワードにするには",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "高度なカスタムチャネルでは、プロトコル変換を行わない /v1/responses ルートにのみ適用されます。",
     "For channels added after May 10, 2025, no need to remove \".\" from model names during deployment": "2025 年 5 月 10 日以降に追加されたチャネルの場合、デプロイ時にモデル名から「.」を削除する必要はありません",
@@ -7851,5 +7851,10 @@
     "Streak bonus": "連続ボーナス",
     "Regular member": "通常会員",
     "Only one account per IP and device is allowed": "Only one account per IP and device is allowed"
-  }
+  },
+  "QQ group code": "QQ group code",
+  "Current code from the QQ group (admin exempt)": "Current code from the QQ group (admin exempt)",
+  "QQ group login code": "QQ group login code",
+  "Non-admin login requires this code; empty disables. Rotate it in the QQ group.": "Non-admin login requires this code; empty disables. Rotate it in the QQ group.",
+  "QQ group verification code is incorrect. Get the current code from the QQ group": "QQ group verification code is incorrect. Get the current code from the QQ group"
 }
