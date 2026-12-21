@@ -3,7 +3,7 @@ package middleware
 import (
 	"bytes"
 	"fmt"
-	"io"; "log"
+	"io"
 	"net/http"
 	"regexp"
 	"strings"
@@ -14,6 +14,7 @@ import (
 )
 
 var imageURLRe = regexp.MustCompile(`https?://[^\s"'\\<>]+`)
+var imageChatHeartbeat = 10 * time.Second
 var b64Re = regexp.MustCompile(`"b64_json"\s*:\s*"([A-Za-z0-9+/=]{100,})"`)
 
 func isImageModel(m string) bool {
@@ -91,6 +92,7 @@ func ImageChatMiddleware() gin.HandlerFunc {
 		}
 		stream, _ := req["stream"].(bool)
 		req["stream"] = false
+		delete(req, "stream_options")
 		newBody, err := common.Marshal(req)
 		if err != nil {
 			c.Next()
@@ -102,16 +104,62 @@ func ImageChatMiddleware() gin.HandlerFunc {
 		c.Request.Body = io.NopCloser(bytes.NewReader(newBody))
 		c.Request.ContentLength = int64(len(newBody))
 
-		cw := &captureWriter{ResponseWriter: c.Writer, status: 200}
+		id := fmt.Sprintf("chatcmpl-img-%d", time.Now().UnixNano())
+		created := time.Now().Unix()
+		under := c.Writer
+		if stream {
+			// Image generation takes 30-60s+ with no upstream bytes (stream is
+			// forced off), so open the SSE response immediately and heartbeat
+			// while downstream runs; otherwise proxies/clients idle-timeout
+			// (~30s) and the playground errors despite a backend 200.
+			under.Header().Set("Content-Type", "text/event-stream")
+			under.Header().Set("Cache-Control", "no-cache")
+			under.Header().Set("Connection", "keep-alive")
+			under.Header().Set("X-Accel-Buffering", "no")
+			under.WriteHeader(200)
+			first, _ := common.Marshal(map[string]any{
+				"id": id, "object": "chat.completion.chunk", "created": created, "model": model,
+				"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"role": "assistant", "content": ""}, "finish_reason": nil}},
+			})
+			fmt.Fprintf(under, "data: %s\n\n", first)
+			under.Flush()
+		}
+		cw := &captureWriter{ResponseWriter: under, status: 200}
 		c.Writer = cw
-		c.Next()
-		orig := c.Writer
-		_ = orig
-		// restore underlying writer via embedded
-		under := cw.ResponseWriter
+		if stream {
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				defer func() {
+					if r := recover(); r != nil {
+						cw.status = 500
+						cw.body.Reset()
+						fmt.Fprintf(&cw.body, `{"error":{"message":"image generation failed: %v"}}`, r)
+					}
+				}()
+				c.Next()
+			}()
+			ticker := time.NewTicker(imageChatHeartbeat)
+		heartbeat:
+			for {
+				select {
+				case <-done:
+					break heartbeat
+				case <-ticker.C:
+					if _, err := under.Write([]byte(": PING\n\n")); err != nil {
+						<-done
+						break heartbeat
+					}
+					under.Flush()
+				}
+			}
+			ticker.Stop()
+		} else {
+			c.Next()
+		}
 		c.Writer = under
 
-		respBody := cw.body.Bytes(); log.Printf("[image-chat] status=%d stream=%v body=%.800s", cw.Status(), stream, string(respBody))
+		respBody := cw.body.Bytes()
 		var md []string
 		seen := map[string]bool{}
 		for _, u := range imageURLRe.FindAllString(string(respBody), -1) {
@@ -128,6 +176,25 @@ func ImageChatMiddleware() gin.HandlerFunc {
 			}
 		}
 		if len(md) == 0 || cw.Status() >= 400 {
+			if stream {
+				msg := "image generation failed"
+				var errResp struct {
+					Error struct {
+						Message string `json:"message"`
+					} `json:"error"`
+				}
+				if common.Unmarshal(respBody, &errResp) == nil && errResp.Error.Message != "" {
+					msg = errResp.Error.Message
+				}
+				chunk, _ := common.Marshal(map[string]any{
+					"id": id, "object": "chat.completion.chunk", "created": created, "model": model,
+					"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"content": msg}, "finish_reason": "stop"}},
+					"usage":   map[string]any{"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+				})
+				fmt.Fprintf(under, "data: %s\n\ndata: [DONE]\n\n", chunk)
+				under.Flush()
+				return
+			}
 			for k, vs := range cw.Header() {
 				for _, v := range vs {
 					under.Header().Add(k, v)
@@ -138,22 +205,23 @@ func ImageChatMiddleware() gin.HandlerFunc {
 			return
 		}
 		content := strings.Join(md, "\n")
-		id := fmt.Sprintf("chatcmpl-img-%d", time.Now().UnixNano())
-		created := time.Now().Unix()
 		if stream {
-			under.Header().Set("Content-Type", "text/event-stream")
-			under.Header().Set("Cache-Control", "no-cache")
-			under.WriteHeader(200)
 			chunk, _ := common.Marshal(map[string]any{
 				"id": id, "object": "chat.completion.chunk", "created": created, "model": model,
-				"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"role": "assistant", "content": content}, "finish_reason": nil}},
+				"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"content": content}, "finish_reason": nil}},
 			})
 			fmt.Fprintf(under, "data: %s\n\n", chunk)
 			end, _ := common.Marshal(map[string]any{
 				"id": id, "object": "chat.completion.chunk", "created": created, "model": model,
-				"choices": []any{map[string]any{"index": 0, "delta": map[string]any{}, "finish_reason": "stop"}}, "usage": map[string]any{"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+				"choices": []any{map[string]any{"index": 0, "delta": map[string]any{}, "finish_reason": "stop"}},
 			})
-			fmt.Fprintf(under, "data: %s\n\ndata: [DONE]\n\n", end)
+			fmt.Fprintf(under, "data: %s\n\n", end)
+			usage, _ := common.Marshal(map[string]any{
+				"id": id, "object": "chat.completion.chunk", "created": created, "model": model,
+				"choices": []any{},
+				"usage":   map[string]any{"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+			})
+			fmt.Fprintf(under, "data: %s\n\ndata: [DONE]\n\n", usage)
 			under.Flush()
 			return
 		}
