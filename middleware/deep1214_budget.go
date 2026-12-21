@@ -55,7 +55,7 @@ func Deep1214BudgetMiddleware() gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		body, err := io.ReadAll(seeker)
+		body, err := io.ReadAll(seeker.(io.Reader))
 		seeker.Seek(0, io.SeekStart)
 		if err != nil {
 			c.Next()
