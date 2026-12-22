@@ -745,3 +745,292 @@ For commercial licensing, please contact support@quantumnous.com
     display: none;
   }
 }
+
+/* VantaCode anime theme — site-wide */
+@layer components {
+  .vanta-home-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        ellipse 55% 40% at 85% 8%,
+        oklch(0.78 0.14 320/0.35),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 45% 35% at 8% 18%,
+        oklch(0.8 0.12 285/0.3),
+        transparent 70%
+      ),
+      radial-gradient(
+        circle at 92% 55%,
+        oklch(0.85 0.1 340/0.22),
+        transparent 45%
+      );
+  }
+  .dark .vanta-home-bg {
+    background:
+      radial-gradient(
+        ellipse 55% 40% at 85% 8%,
+        oklch(0.45 0.18 310/0.4),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 45% 35% at 8% 18%,
+        oklch(0.4 0.16 285/0.35),
+        transparent 70%
+      );
+  }
+  .vanta-gradient-text {
+    background: linear-gradient(92deg, #7c3aed, #c026d3 60%, #ec4899);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .vanta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid oklch(0.75 0.12 300/0.5);
+    background: oklch(0.93 0.04 300/0.7);
+    color: #6d28d9;
+    border-radius: 999px;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .dark .vanta-pill {
+    background: oklch(0.3 0.08 300/0.6);
+    color: #c4b5fd;
+  }
+  .vanta-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    padding: 0.8rem 1.5rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(92deg, #7c3aed, #d946ef);
+    box-shadow: 0 10px 25px -8px oklch(0.55 0.22 310/0.7);
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  .vanta-btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -8px oklch(0.55 0.22 310/0.8);
+  }
+  .vanta-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    padding: 0.8rem 1.5rem;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    transition:
+      transform 0.2s,
+      border-color 0.2s;
+  }
+  .vanta-btn-outline:hover {
+    transform: translateY(-2px);
+    border-color: #c084fc;
+  }
+  .vanta-mascot-halo {
+    position: absolute;
+    inset: 4% 2%;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      oklch(0.82 0.13 315/0.55),
+      transparent 68%
+    );
+    animation: vanta-pulse 4s ease-in-out infinite;
+  }
+  .vanta-mascot {
+    animation: vanta-float 5s ease-in-out infinite;
+  }
+  .vanta-float-card {
+    position: absolute;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    border-radius: 1rem;
+    border: 1px solid var(--border);
+    background: color-mix(in oklch, var(--card) 88%, transparent);
+    backdrop-filter: blur(8px);
+    padding: 0.65rem 0.9rem;
+    box-shadow: 0 12px 30px -12px oklch(0.4 0.15 300/0.45);
+    animation: vanta-float 4.5s ease-in-out infinite;
+  }
+  .vanta-icon-tile {
+    display: inline-flex;
+    padding: 0.55rem;
+    border-radius: 0.9rem;
+    color: #fff;
+    background: linear-gradient(135deg, #8b5cf6, #d946ef);
+  }
+  .vanta-card {
+    border: 1px solid var(--border);
+    border-radius: 1.4rem;
+    background: var(--card);
+    padding: 1.4rem;
+    box-shadow: 0 6px 24px -14px oklch(0.4 0.15 300/0.4);
+    transition:
+      transform 0.25s,
+      box-shadow 0.25s,
+      border-color 0.25s;
+  }
+  .vanta-card:hover {
+    transform: translateY(-6px);
+    border-color: #d8b4fe;
+    box-shadow: 0 22px 40px -18px oklch(0.5 0.2 310/0.55);
+  }
+  .vanta-tag {
+    border-radius: 999px;
+    background: oklch(0.93 0.05 330);
+    color: #be185d;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+  .dark .vanta-tag {
+    background: oklch(0.32 0.09 330);
+    color: #f9a8d4;
+  }
+  .vanta-chip {
+    border-radius: 0.5rem;
+    background: oklch(0.94 0.03 300);
+    color: #6d28d9;
+    padding: 0.18rem 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+  .dark .vanta-chip {
+    background: oklch(0.3 0.07 300);
+    color: #c4b5fd;
+  }
+  .vanta-card-btn {
+    margin-top: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 0.9rem;
+    padding: 0.65rem;
+    font-weight: 700;
+    color: #7c3aed;
+    background: linear-gradient(
+      92deg,
+      oklch(0.94 0.04 300),
+      oklch(0.94 0.05 340)
+    );
+    transition: filter 0.2s;
+  }
+  .vanta-card-btn:hover {
+    filter: brightness(0.97);
+  }
+  .dark .vanta-card-btn {
+    color: #ddd6fe;
+    background: linear-gradient(
+      92deg,
+      oklch(0.3 0.08 300),
+      oklch(0.3 0.09 340)
+    );
+  }
+  .vanta-panel {
+    border: 1px solid var(--border);
+    border-radius: 1.6rem;
+    background: var(--card);
+    padding: 1.8rem;
+    box-shadow: 0 6px 24px -14px oklch(0.4 0.15 300/0.4);
+  }
+  .vanta-check-day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background: oklch(0.94 0.03 300);
+    color: #8b5cf6;
+    transition: transform 0.2s;
+  }
+  .vanta-check-day:hover {
+    transform: scale(1.12) rotate(-6deg);
+  }
+  .dark .vanta-check-day {
+    background: oklch(0.3 0.07 300);
+  }
+  .vanta-check-day-active {
+    color: #fff;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    box-shadow: 0 8px 18px -6px oklch(0.55 0.22 330/0.8);
+  }
+  .vanta-progress {
+    background: linear-gradient(92deg, #8b5cf6, #ec4899);
+  }
+  .vanta-step-icon {
+    display: inline-flex;
+    padding: 1.1rem;
+    border-radius: 50%;
+    color: #fff;
+    background: linear-gradient(135deg, #8b5cf6, #d946ef);
+    box-shadow: 0 12px 24px -10px oklch(0.55 0.22 310/0.8);
+    transition: transform 0.25s;
+  }
+  .group:hover .vanta-step-icon {
+    transform: translateY(-4px) scale(1.06);
+  }
+  .vanta-code {
+    border-radius: 1.4rem;
+    background: #17102b;
+    color: #e9d5ff;
+    box-shadow: 0 24px 50px -20px oklch(0.35 0.15 300/0.7);
+  }
+  .vanta-cta {
+    background: linear-gradient(100deg, #7c3aed, #c026d3 65%, #ec4899);
+    box-shadow: 0 24px 50px -20px oklch(0.5 0.22 320/0.8);
+  }
+  @keyframes vanta-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-9px);
+    }
+  }
+  @keyframes vanta-pulse {
+    0%,
+    100% {
+      opacity: 0.75;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vanta-mascot,
+    .vanta-float-card,
+    .vanta-mascot-halo {
+      animation: none;
+    }
+  }
+}
+/* site-wide polish: headers, cards, sidebar, tables */
+@layer base {
+  header {
+    backdrop-filter: blur(10px);
+  }
+  ::selection {
+    background: oklch(0.82 0.13 320);
+    color: #3b0764;
+  }
+}
