@@ -59,6 +59,12 @@ export function loadLanguage(language: string): Promise<void> {
         true
       )
       loadedLanguages.add(code)
+      // Bundle arrived after languageChanged fired; re-emit so already
+      // mounted components re-render with the loaded translations
+      // instead of staying on the English source keys.
+      if ((i18n.resolvedLanguage || i18n.language) === code) {
+        i18n.emit('languageChanged', code)
+      }
     })
     .catch(() => {
       // Keys are English source text, so UI stays readable without a bundle.
@@ -75,7 +81,7 @@ void i18n
   .use(initReactI18next)
   .init({
     resources: {},
-    fallbackLng: 'en',
+    fallbackLng: 'zhCN',
     supportedLngs: ['en', 'zhCN', 'fr', 'ru', 'ja', 'vi', 'zhTW'],
     load: 'currentOnly',
     nsSeparator: false, // Allow literal colons in keys (e.g., URLs, labels)
@@ -100,9 +106,9 @@ i18n.on('languageChanged', (language) => {
 export const i18nReady: Promise<void> = loadLanguage(
   i18n.resolvedLanguage || i18n.language || 'en'
 ).then(() => {
-  // English fallback bundle loads in the background, off the first paint.
-  if ((i18n.resolvedLanguage || i18n.language) !== 'en') {
-    void loadLanguage('en')
+  // Chinese fallback bundle loads in the background, off the first paint.
+  if ((i18n.resolvedLanguage || i18n.language) !== 'zhCN') {
+    void loadLanguage('zhCN')
   }
 })
 

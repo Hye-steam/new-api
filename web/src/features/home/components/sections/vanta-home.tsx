@@ -20,7 +20,13 @@ import { Link } from '@tanstack/react-router'
 import {
   ArrowRight,
   CalendarCheck,
+  Check,
+  Clock3,
   Code2,
+  Copy,
+  Crown,
+  Gift,
+  Heart,
   KeyRound,
   LayoutGrid,
   PawPrint,
@@ -29,6 +35,7 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { getLobeIcon } from '@/lib/lobe-icon'
@@ -87,8 +94,30 @@ response = client.chat.completions.create(
 )
 print(response.choices[0].message.content)`
 
+const CODE_TABS: Record<string, string> = {
+  Python: CODE,
+  cURL: `curl https://vanta.loc.cc/v1/chat/completions \\
+  -H "Authorization: Bearer your_api_key" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"DeepSeek-V4.1-Flash-1214","messages":[{"role":"user","content":"Hello, VantaCode!"}]}'`,
+  JavaScript: `import OpenAI from 'openai'
+
+const client = new OpenAI({
+  apiKey: 'your_api_key',
+  baseURL: 'https://vanta.loc.cc/v1',
+})
+
+const response = await client.chat.completions.create({
+  model: 'DeepSeek-V4.1-Flash-1214',
+  messages: [{ role: 'user', content: 'Hello, VantaCode!' }],
+})
+console.log(response.choices[0].message.content)`,
+}
+
 export function VantaHome(props: VantaHomeProps) {
   const { t } = useTranslation()
+  const [codeTab, setCodeTab] = useState('Python')
+  const [copied, setCopied] = useState(false)
   const startTo = props.isAuthenticated ? '/dashboard' : '/sign-up'
 
   return (
@@ -122,19 +151,32 @@ export function VantaHome(props: VantaHomeProps) {
               {t('View Pricing')}
             </Link>
           </div>
-          <div className='mt-10 flex flex-wrap gap-x-10 gap-y-4'>
+          <div className='mt-10 flex flex-wrap gap-x-8 gap-y-4'>
             {[
-              ['$0.5 / 1M', t('Standard models')],
-              ['$2 / 1M', t('Official full-power models')],
-              ['$0.01', t('Per image')],
-            ].map(([value, label]) => (
-              <div key={label}>
-                <div className='text-xl font-bold'>{value}</div>
-                <div className='text-muted-foreground text-xs'>{label}</div>
-              </div>
-            ))}
+              [ShieldCheck, '$0.5 / 1M', t('Standard models')],
+              [Zap, '$2 / 1M', t('Official full-power models')],
+              [Gift, '$0.01', t('Per image')],
+            ].map(([Icon, value, label]) => {
+              const StatIcon = Icon as typeof ShieldCheck
+              return (
+                <div
+                  key={label as string}
+                  className='flex items-center gap-2.5'
+                >
+                  <StatIcon className='size-6 text-violet-500' />
+                  <div>
+                    <div className='text-lg leading-tight font-extrabold'>
+                      {value as string}
+                    </div>
+                    <div className='text-muted-foreground text-xs'>
+                      {label as string}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
           </div>
-          <p className='text-muted-foreground mt-8 text-sm'>
+          <p className='text-muted-foreground mt-8 text-sm font-medium'>
             DeepSeek · Qwen · Agnes · Hy · CosyVoice
           </p>
         </div>
@@ -144,10 +186,22 @@ export function VantaHome(props: VantaHomeProps) {
           style={{ animationDelay: '120ms' }}
         >
           <div aria-hidden className='vanta-mascot-halo' />
+          <Sparkles aria-hidden className='vanta-sparkle top-4 left-10' />
+          <Sparkles
+            aria-hidden
+            className='vanta-sparkle top-24 right-6'
+            style={{ animationDelay: '0.7s' }}
+          />
+          <PawPrint aria-hidden className='vanta-paw bottom-24 left-2' />
+          <PawPrint
+            aria-hidden
+            className='vanta-paw right-4 bottom-40'
+            style={{ animationDelay: '1.1s' }}
+          />
           <img
             src={VANTA_CHAN}
             alt='Vanta-chan'
-            className='vanta-mascot relative z-10 mx-auto w-full max-w-md rounded-[2rem] object-cover shadow-2xl'
+            className='vanta-mascot relative z-10 mx-auto w-full max-w-md object-contain drop-shadow-[0_24px_35px_rgba(124,58,237,0.35)]'
           />
           <div className='vanta-float-card top-6 -left-2 sm:left-0'>
             <span className='flex items-center gap-1.5 text-xs font-semibold'>
@@ -170,10 +224,20 @@ export function VantaHome(props: VantaHomeProps) {
             </span>
           </div>
           <div
+            className='vanta-float-card top-1/3 right-0 hidden sm:flex'
+            style={{ animationDelay: '1.2s' }}
+          >
+            <span className='text-muted-foreground flex items-center gap-1 text-xs'>
+              <Clock3 className='size-3.5' /> {t('Response')}
+            </span>
+            <span className='text-base font-bold'>{t('Streaming')}</span>
+          </div>
+          <div
             className='vanta-float-card right-2 bottom-16'
             style={{ animationDelay: '1.6s' }}
           >
-            <span className='text-muted-foreground text-xs'>
+            <span className='text-muted-foreground flex items-center gap-1 text-xs'>
+              <Heart className='size-3.5 text-pink-500' />
               {t('Daily check-in')}
             </span>
             <span className='text-base font-bold'>{t('$0.5–3 credited')}</span>
@@ -228,12 +292,14 @@ export function VantaHome(props: VantaHomeProps) {
                   </span>
                 ))}
               </div>
-              <div className='mt-5 flex items-end justify-between'>
-                <div>
-                  <div className='text-muted-foreground text-xs'>
-                    {t('Input & output')}
-                  </div>
-                  <div className='text-lg font-extrabold'>{model.price}</div>
+              <div className='mt-5 space-y-1 text-sm'>
+                <div className='flex justify-between'>
+                  <span className='text-muted-foreground'>{t('Input')}</span>
+                  <span className='font-extrabold'>{model.price}</span>
+                </div>
+                <div className='flex justify-between'>
+                  <span className='text-muted-foreground'>{t('Output')}</span>
+                  <span className='font-extrabold'>{model.price}</span>
                 </div>
               </div>
               <Link to='/pricing' className='vanta-card-btn group'>
@@ -252,6 +318,7 @@ export function VantaHome(props: VantaHomeProps) {
             <h2 className='flex items-center gap-2 text-2xl font-extrabold'>
               <CalendarCheck className='text-primary size-6' />
               {t('Daily check-in')}
+              <span className='vanta-tag'>{t('Streak bonus')}</span>
             </h2>
             <Link
               to={startTo}
@@ -266,8 +333,16 @@ export function VantaHome(props: VantaHomeProps) {
             )}
           </p>
           <div className='mt-6 grid grid-cols-7 gap-2 text-center'>
-            {['0.5', '1', '1.5', '2', '2.5', '3', '10'].map((value, i) => (
-              <div key={value} className='flex flex-col items-center gap-1.5'>
+            {[
+              ['Mon', '0.5'],
+              ['Tue', '1'],
+              ['Wed', '1.5'],
+              ['Thu', '2'],
+              ['Fri', '2.5'],
+              ['Sat', '3'],
+              ['Sun', '10'],
+            ].map(([day, value], i) => (
+              <div key={day} className='flex flex-col items-center gap-1.5'>
                 <span
                   className={
                     i === 3
@@ -275,16 +350,42 @@ export function VantaHome(props: VantaHomeProps) {
                       : 'vanta-check-day'
                   }
                 >
-                  <PawPrint className='size-4' />
+                  {(() => {
+                    const DayIcon = [
+                      Check,
+                      Check,
+                      Check,
+                      PawPrint,
+                      Gift,
+                      PawPrint,
+                      Crown,
+                    ][i]
+                    return <DayIcon className='size-4' />
+                  })()}
                 </span>
                 <span className='text-muted-foreground text-[11px]'>
-                  +{value}$
+                  {t(day)}
                 </span>
+                <span className='text-[11px] font-semibold'>+{value}$</span>
               </div>
             ))}
           </div>
-          <div className='bg-muted mt-6 h-2.5 overflow-hidden rounded-full'>
-            <div className='vanta-progress h-full w-[71%] rounded-full' />
+          <div className='mt-6 flex items-center gap-3'>
+            <img
+              src={VANTA_CHAN}
+              alt=''
+              aria-hidden
+              className='-mb-2 w-14 shrink-0 object-contain'
+            />
+            <div className='min-w-0 flex-1'>
+              <div className='bg-muted h-2.5 overflow-hidden rounded-full'>
+                <div className='vanta-progress h-full w-[71%] rounded-full' />
+              </div>
+              <p className='text-muted-foreground mt-2 text-xs'>
+                {t('Keep the streak going for bigger bonuses')}
+              </p>
+            </div>
+            <span className='text-sm font-extrabold text-violet-600'>71%</span>
           </div>
           <p className='text-muted-foreground mt-3 text-xs'>
             {t(
@@ -301,7 +402,7 @@ export function VantaHome(props: VantaHomeProps) {
           <p className='text-muted-foreground mt-3 text-sm'>
             {t('No complex setup, connect in minutes.')}
           </p>
-          <div className='mt-8 grid grid-cols-3 gap-3 text-center'>
+          <div className='relative mt-8 grid grid-cols-3 gap-3 text-center'>
             {[
               [
                 KeyRound,
@@ -314,11 +415,17 @@ export function VantaHome(props: VantaHomeProps) {
                 t('Start calling'),
                 t('Copy the code and run your first request'),
               ],
-            ].map(([Icon, title, desc]) => {
+            ].map(([Icon, title, desc], index) => {
               const StepIcon = Icon as typeof KeyRound
               return (
-                <div key={title as string} className='group'>
-                  <span className='vanta-step-icon'>
+                <div key={title as string} className='group relative'>
+                  {index < 2 && (
+                    <ArrowRight
+                      aria-hidden
+                      className='absolute top-5 -right-3 size-4 text-violet-300'
+                    />
+                  )}
+                  <span className={`vanta-step-icon vanta-step-icon-${index}`}>
                     <StepIcon className='size-6' />
                   </span>
                   <div className='mt-3 font-bold'>{title as string}</div>
@@ -355,6 +462,20 @@ export function VantaHome(props: VantaHomeProps) {
               'OpenAI-compatible format for Python, JavaScript, cURL and more. One interface, many models, streaming and tool calling included.'
             )}
           </p>
+          <ul className='mt-6 space-y-2.5 text-sm font-medium'>
+            {[
+              t('One interface, switch models freely'),
+              t('Streaming, function and tool calling'),
+              t('Clear docs and examples'),
+            ].map((item) => (
+              <li key={item} className='flex items-center gap-2'>
+                <span className='flex size-5 items-center justify-center rounded-full bg-violet-100 text-violet-600 dark:bg-violet-900/50'>
+                  <Check className='size-3.5' />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
           <div className='mt-7 flex flex-wrap gap-3'>
             <Link to={startTo} className='vanta-btn-primary'>
               <Code2 className='size-4' /> {t('Quick start')}
@@ -365,14 +486,76 @@ export function VantaHome(props: VantaHomeProps) {
           </div>
         </div>
         <div className='relative lg:col-span-3'>
-          <pre className='vanta-code overflow-x-auto p-6 text-[13px] leading-relaxed'>
-            <code>{CODE}</code>
-          </pre>
-          <div className='vanta-float-card right-4 -bottom-5 hidden sm:flex'>
-            <span className='text-sm font-medium'>
-              {t('Code not running? Ask meow~')}
-            </span>
+          <div className='vanta-code overflow-hidden'>
+            <div className='flex items-center gap-1 border-b border-white/10 px-4 pt-3'>
+              <span className='mr-3 flex gap-1.5 pb-3'>
+                <i className='size-2.5 rounded-full bg-rose-400' />
+                <i className='size-2.5 rounded-full bg-amber-300' />
+                <i className='size-2.5 rounded-full bg-emerald-400' />
+              </span>
+              {Object.keys(CODE_TABS).map((tab) => (
+                <button
+                  key={tab}
+                  type='button'
+                  onClick={() => setCodeTab(tab)}
+                  className={
+                    codeTab === tab
+                      ? 'rounded-t-lg bg-white/10 px-3 py-2 text-xs font-bold text-white'
+                      : 'px-3 py-2 text-xs text-white/55 transition hover:text-white'
+                  }
+                >
+                  {tab}
+                </button>
+              ))}
+              <button
+                type='button'
+                aria-label={t('Copy code')}
+                className='mb-2 ml-auto flex items-center gap-1 rounded-md px-2 py-1 text-xs text-white/70 transition hover:bg-white/10 hover:text-white'
+                onClick={() => {
+                  void navigator.clipboard?.writeText(CODE_TABS[codeTab])
+                  setCopied(true)
+                  window.setTimeout(() => setCopied(false), 1600)
+                }}
+              >
+                {copied ? (
+                  <Check className='size-3.5' />
+                ) : (
+                  <Copy className='size-3.5' />
+                )}
+                {copied ? t('Copied') : t('Copy')}
+              </button>
+            </div>
+            <pre className='overflow-x-auto p-6 text-[13px] leading-relaxed'>
+              <code>{CODE_TABS[codeTab]}</code>
+            </pre>
+            <div className='flex items-center gap-2 border-t border-white/10 px-6 py-3 text-xs text-white/60'>
+              <span className='size-2 rounded-full bg-emerald-400' />
+              200 OK
+              <span className='ml-auto'>https://vanta.loc.cc/v1</span>
+            </div>
           </div>
+          <a
+            href='https://qm.qq.com/q/1094669183'
+            target='_blank'
+            rel='noreferrer'
+            aria-label={t('Ask in QQ group 1094669183')}
+            className='group absolute right-4 -bottom-8 hidden items-end gap-1 sm:flex'
+          >
+            <div className='vanta-float-card !static transition group-hover:-translate-y-1'>
+              <span className='text-sm font-medium'>
+                {t('Code not running? Ask meow~')}
+              </span>
+              <span className='text-xs font-bold text-violet-600'>
+                QQ {t('group')} 1094669183
+              </span>
+            </div>
+            <img
+              src={VANTA_CHAN}
+              alt=''
+              aria-hidden
+              className='size-16 rounded-full border-2 border-white object-cover object-top shadow-lg transition group-hover:scale-105 dark:border-violet-300/40'
+            />
+          </a>
         </div>
       </section>
 
@@ -398,13 +581,29 @@ export function VantaHome(props: VantaHomeProps) {
                 )}
               </p>
             </div>
-            <Link
-              to={startTo}
-              className='group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-violet-700 shadow-lg transition hover:-translate-y-0.5'
-            >
-              {t('Get Started')}
-              <ArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
-            </Link>
+            <div className='flex flex-wrap items-center gap-3'>
+              <Link
+                to={startTo}
+                className='group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-violet-700 shadow-lg transition hover:-translate-y-0.5'
+              >
+                {t('Get Started')}
+                <ArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
+              </Link>
+              <span className='inline-flex items-center gap-2 rounded-full border border-white/50 px-6 py-3 font-bold'>
+                QQ 1094669183
+              </span>
+            </div>
+            <div className='relative hidden shrink-0 md:block'>
+              <img
+                src={VANTA_CHAN}
+                alt=''
+                aria-hidden
+                className='-mb-10 w-36 object-contain drop-shadow-[0_16px_24px_rgba(0,0,0,0.3)]'
+              />
+              <span className='absolute top-2 -left-24 rounded-2xl bg-white px-3 py-1.5 text-xs font-bold whitespace-nowrap text-violet-700 shadow'>
+                {t('Come play with me~')}
+              </span>
+            </div>
           </div>
         </div>
       </section>

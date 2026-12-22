@@ -1016,10 +1016,46 @@ For commercial licensing, please contact support@quantumnous.com
       transform: scale(1.05);
     }
   }
+  .vanta-sparkle {
+    position: absolute;
+    z-index: 5;
+    width: 1.4rem;
+    height: 1.4rem;
+    color: #f472b6;
+    animation: vanta-twinkle 2.4s ease-in-out infinite;
+  }
+  .vanta-paw {
+    position: absolute;
+    z-index: 5;
+    width: 1.6rem;
+    height: 1.6rem;
+    color: oklch(0.75 0.1 310/0.55);
+    transform: rotate(-18deg);
+    animation: vanta-twinkle 3.2s ease-in-out infinite;
+  }
+  .vanta-step-icon-1 {
+    background: linear-gradient(135deg, #ec4899, #d946ef);
+  }
+  .vanta-step-icon-2 {
+    background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  }
+  @keyframes vanta-twinkle {
+    0%,
+    100% {
+      opacity: 0.35;
+      scale: 0.85;
+    }
+    50% {
+      opacity: 1;
+      scale: 1.12;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .vanta-mascot,
     .vanta-float-card,
-    .vanta-mascot-halo {
+    .vanta-mascot-halo,
+    .vanta-sparkle,
+    .vanta-paw {
       animation: none;
     }
   }
