@@ -14,6 +14,24 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// Context keys preserving the original chat request identity across the
+// GPT image path rewrite, so Distribute can still apply playground group
+// selection after the path becomes /v1/images/generations.
+const (
+	contextKeyGPTImageChatOriginalPath = "gpt_image_chat_original_path"
+	contextKeyGPTImageChatGroup        = "gpt_image_chat_group"
+)
+
+// isPlaygroundChatRequest reports whether the request entered as a
+// playground chat call, including GPT image calls whose path was rewritten
+// to the image generation endpoint by ImageChatMiddleware.
+func isPlaygroundChatRequest(c *gin.Context) bool {
+	if strings.HasPrefix(c.Request.URL.Path, "/pg/chat/completions") {
+		return true
+	}
+	return c.GetString(contextKeyGPTImageChatOriginalPath) == "/pg/chat/completions"
+}
+
 var imageURLRe = regexp.MustCompile(`https?://[^\s"'\\<>]+`)
 var imageChatHeartbeat = 10 * time.Second
 var b64Re = regexp.MustCompile(`"b64_json"\s*:\s*"([A-Za-z0-9+/=]{100,})"`)
@@ -154,6 +172,10 @@ func ImageChatMiddleware() gin.HandlerFunc {
 			// as image generation so validation, billing and the channel
 			// adaptor all take the image path. The markdown/SSE response
 			// wrapping below is unchanged.
+			c.Set(contextKeyGPTImageChatOriginalPath, c.Request.URL.Path)
+			if group, ok := req["group"].(string); ok && group != "" {
+				c.Set(contextKeyGPTImageChatGroup, group)
+			}
 			req = converted
 			c.Request.URL.Path = "/v1/images/generations"
 			c.Request.URL.RawPath = ""

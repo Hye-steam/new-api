@@ -619,3 +619,61 @@ func TestSharedEndpointRebindsToBoundNewAPIExtension(t *testing.T) {
 	assert.Equal(t, "alpha", c.GetString("task_plugin_key"), "the first bound candidate executes regardless of the earlier pin")
 	assert.Equal(t, "alpha", c.MustGet(jsplugin.ContextKeyPinnedEndpoint).(jsplugin.PinnedEndpoint).Plugin.Meta.Key)
 }
+
+// GPT image chat calls are rewritten to /v1/images/generations before
+// Distribute runs; playground group selection must survive the rewrite,
+// while /v1 token requests must not switch groups via the request body.
+func TestDistributeGPTImagePlaygroundGroupSurvivesRewrite(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	usableGroups := setting.UserUsableGroups2JSONString()
+	groupRatios := ratio_setting.GroupRatio2JSONString()
+	t.Cleanup(func() {
+		require.NoError(t, setting.UpdateUserUsableGroupsByJSONString(usableGroups))
+		require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(groupRatios))
+	})
+	require.NoError(t, setting.UpdateUserUsableGroupsByJSONString(`{"default":"Default","GPT图片":"GPT图片"}`))
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"GPT图片":1}`))
+
+	db := setupChannelRoutingTestDB(t, "sqlite")
+	channel := &model.Channel{Type: constant.ChannelTypeOpenAI, Group: "GPT图片", Models: "GPT-Image-2.6-Flare", Status: common.ChannelStatusEnabled, Key: "routing-test"}
+	require.NoError(t, db.Create(channel).Error)
+	require.NoError(t, channel.AddAbilities(db))
+	common.MemoryCacheEnabled = false
+	model.InitChannelCache()
+
+	body := `{"model":"GPT-Image-2.6-Flare","group":"GPT图片","stream":false,"messages":[{"role":"user","content":"a cat"}]}`
+	for _, tc := range []struct {
+		name       string
+		path       string
+		wantStatus int
+		wantGroup  string
+	}{
+		{"playground", "/pg/chat/completions", http.StatusOK, "GPT图片"},
+		{"token api cannot switch group", "/v1/chat/completions", http.StatusNotFound, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var gotGroup string
+			var gotChannelId int
+			router := gin.New()
+			router.POST(tc.path, func(c *gin.Context) {
+				common.SetContextKey(c, constant.ContextKeyUsingGroup, "default")
+				common.SetContextKey(c, constant.ContextKeyUserGroup, "default")
+			}, ImageChatMiddleware(), Distribute(), func(c *gin.Context) {
+				gotGroup = common.GetContextKeyString(c, constant.ContextKeyUsingGroup)
+				gotChannelId = common.GetContextKeyInt(c, constant.ContextKeyChannelId)
+				c.JSON(http.StatusOK, gin.H{"data": []gin.H{{"url": "https://example.com/gpt.png"}}})
+			})
+			req := httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Accept-Language", "en")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			require.Equal(t, tc.wantStatus, w.Code, w.Body.String())
+			if tc.wantGroup != "" {
+				assert.Equal(t, tc.wantGroup, gotGroup)
+				assert.Equal(t, channel.Id, gotChannelId)
+				assert.Contains(t, w.Body.String(), "![image](https://example.com/gpt.png)")
+			}
+		})
+	}
+}
