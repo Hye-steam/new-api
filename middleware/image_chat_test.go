@@ -35,7 +35,7 @@ func TestImageChatStreamHeartbeatsDuringSlowGeneration(t *testing.T) {
 	assert.Equal(t, "text/event-stream", recorder.Header().Get("Content-Type"))
 	body := recorder.Body.String()
 	assert.Contains(t, body, ": PING\n\n")
-	assert.Contains(t, body, `![image](https://example.com/cat.png)`)
+	assert.Contains(t, body, `![image](\u003chttps://example.com/cat.png\u003e)`)
 	assert.Contains(t, body, `"usage"`)
 	assert.True(t, strings.HasSuffix(body, "data: [DONE]\n\n"))
 	// Heartbeat must precede the image chunk, not trail it.
@@ -87,6 +87,26 @@ func TestImageChatGPTModelErrorReturnsUpstreamMessageVerbatim(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
 	assert.Contains(t, recorder.Body.String(), `"error"`)
 	assert.Contains(t, recorder.Body.String(), reason)
+}
+
+func TestImageChatGPTModelSignedURLRendersAsMarkdownImage(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(ImageChatMiddleware())
+	router.POST("/pg/chat/completions", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"data": []gin.H{
+			{"url": "https://cdn.example.com/a(1).png?sig=x&exp=1", "revised_prompt": "see https://example.com/other"},
+		}})
+	})
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/pg/chat/completions",
+		strings.NewReader(`{"model":"GPT-Image-2.6","stream":false,"messages":[{"role":"user","content":"x"}]}`))
+	router.ServeHTTP(recorder, request)
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+	assert.Contains(t, recorder.Body.String(), `![image](\u003chttps://cdn.example.com/a(1).png?sig=x\u0026exp=1\u003e)`)
+	assert.NotContains(t, recorder.Body.String(), "example.com/other")
 }
 
 func TestConvertGPTImageChatRequest(t *testing.T) {
@@ -145,7 +165,7 @@ func TestImageChatGPTModelRewritesToImageGeneration(t *testing.T) {
 	assert.Contains(t, gotBody, `"prompt":"a cat"`)
 	assert.Contains(t, gotBody, `"n":1`)
 	assert.NotContains(t, gotBody, "messages")
-	assert.Contains(t, recorder.Body.String(), `![image](https://example.com/gpt.png)`)
+	assert.Contains(t, recorder.Body.String(), `![image](\u003chttps://example.com/gpt.png\u003e)`)
 }
 
 func TestImageChatNonGPTModelKeepsChatBody(t *testing.T) {

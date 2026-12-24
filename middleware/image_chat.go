@@ -252,17 +252,42 @@ func ImageChatMiddleware() gin.HandlerFunc {
 		respBody := cw.body.Bytes()
 		var md []string
 		seen := map[string]bool{}
-		for _, u := range imageURLRe.FindAllString(string(respBody), -1) {
-			u = strings.TrimRight(u, ".,)")
-			if seen[u] {
-				continue
+		addImage := func(src string) {
+			if src == "" || seen[src] {
+				return
 			}
-			seen[u] = true
-			md = append(md, fmt.Sprintf("![image](%s)", u))
+			seen[src] = true
+			// Angle-bracket destination: image URLs may contain
+			// parentheses or query characters that would otherwise
+			// break markdown parsing and render as a plain link.
+			md = append(md, fmt.Sprintf("![image](<%s>)", src))
+		}
+		// Prefer the structured image payload (data[].url / b64_json)
+		// over scanning the body for URLs, which can pick up unrelated
+		// links or truncate signed URLs.
+		var imageResp struct {
+			Data []struct {
+				URL     string `json:"url"`
+				B64JSON string `json:"b64_json"`
+			} `json:"data"`
+		}
+		if common.Unmarshal(respBody, &imageResp) == nil {
+			for _, item := range imageResp.Data {
+				if item.URL != "" {
+					addImage(item.URL)
+				} else if item.B64JSON != "" {
+					addImage("data:image/png;base64," + item.B64JSON)
+				}
+			}
+		}
+		if len(md) == 0 {
+			for _, u := range imageURLRe.FindAllString(string(respBody), -1) {
+				addImage(strings.TrimRight(u, ".,)"))
+			}
 		}
 		if len(md) == 0 {
 			if m := b64Re.FindSubmatch(respBody); m != nil {
-				md = append(md, fmt.Sprintf("![image](data:image/png;base64,%s)", m[1]))
+				addImage(fmt.Sprintf("data:image/png;base64,%s", m[1]))
 			}
 		}
 		if len(md) == 0 || cw.Status() >= 400 {

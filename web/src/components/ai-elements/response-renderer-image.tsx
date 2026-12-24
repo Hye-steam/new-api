@@ -43,6 +43,7 @@ export function ResponseImage(props: ResponseImageProps) {
       className='border-border/70 my-4 block h-auto max-h-96 max-w-full rounded-lg border object-contain'
       loading='lazy'
       onError={() => setHasError(true)}
+      referrerPolicy='no-referrer'
       src={src}
       title={props.node.title ?? undefined}
     />
