@@ -240,7 +240,7 @@ export function VantaHome(props: VantaHomeProps) {
               <Heart className='size-3.5 text-pink-500' />
               {t('Daily check-in')}
             </span>
-            <span className='text-base font-bold'>{t('$0.5–3 credited')}</span>
+            <span className='text-base font-bold'>{t('Random $5–20 credited')}</span>
           </div>
         </div>
       </section>
@@ -577,7 +577,7 @@ export function VantaHome(props: VantaHomeProps) {
               </h2>
               <p className='mt-2 text-sm text-white/85'>
                 {t(
-                  'Register with an invite code and receive $5 credited. QQ group 1094669183.'
+                  'Register with an invite code and receive $10 credited. QQ group 1094669183.'
                 )}
               </p>
             </div>
@@ -589,9 +589,14 @@ export function VantaHome(props: VantaHomeProps) {
                 {t('Get Started')}
                 <ArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
               </Link>
-              <span className='inline-flex items-center gap-2 rounded-full border border-white/50 px-6 py-3 font-bold'>
+              <a
+                href='https://qm.qq.com/q/2CBjC0r1JK'
+                target='_blank'
+                rel='noreferrer'
+                className='inline-flex items-center gap-2 rounded-full border border-white/50 px-6 py-3 font-bold transition hover:-translate-y-0.5'
+              >
                 QQ 1094669183
-              </span>
+              </a>
             </div>
             <div className='relative hidden shrink-0 md:block'>
               <img
