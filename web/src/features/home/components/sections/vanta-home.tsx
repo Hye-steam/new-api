@@ -329,18 +329,18 @@ export function VantaHome(props: VantaHomeProps) {
           </div>
           <p className='text-muted-foreground mt-3 text-sm leading-relaxed'>
             {t(
-              'New accounts receive $5 credited. Check in daily for $0.5–3 credited, with streak bonuses of $1 / $2 / $5 / $10 at 3 / 7 / 15 / 30 days.'
+              'New accounts receive $10 credited. Check in daily for a random $5–20 credited, with random streak bonuses of $5–10 / $10–20 / $20–30 / $30–50 at 3 / 7 / 15 / 30 days.'
             )}
           </p>
           <div className='mt-6 grid grid-cols-7 gap-2 text-center'>
             {[
-              ['Mon', '0.5'],
-              ['Tue', '1'],
-              ['Wed', '1.5'],
-              ['Thu', '2'],
-              ['Fri', '2.5'],
-              ['Sat', '3'],
-              ['Sun', '10'],
+              ['Mon', '5'],
+              ['Tue', '8'],
+              ['Wed', '11'],
+              ['Thu', '14'],
+              ['Fri', '17'],
+              ['Sat', '20'],
+              ['Sun', '20'],
             ].map(([day, value], i) => (
               <div key={day} className='flex flex-col items-center gap-1.5'>
                 <span

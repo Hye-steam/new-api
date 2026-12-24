@@ -28,7 +28,26 @@ type CheckinRecord struct {
 	BonusQuota   int    `json:"bonus_quota"`
 }
 
-var checkinStreakBonuses = map[int]int{3: 500000, 7: 1000000, 15: 2500000, 30: 5000000}
+// checkinStreakBonusRanges maps a streak milestone (days) to the inclusive
+// random bonus quota range awarded on the day the milestone is reached.
+// 500000 quota = $1: 3d $5–10, 7d $10–20, 15d $20–30, 30d $30–50.
+var checkinStreakBonusRanges = map[int][2]int{
+	3:  {2500000, 5000000},
+	7:  {5000000, 10000000},
+	15: {10000000, 15000000},
+	30: {15000000, 25000000},
+}
+
+// checkinStreakBonus returns a uniformly random bonus quota within the
+// milestone range for the given streak, or 0 when the streak is not a
+// milestone.
+func checkinStreakBonus(streak int) int {
+	r, ok := checkinStreakBonusRanges[streak]
+	if !ok {
+		return 0
+	}
+	return r[0] + rand.Intn(r[1]-r[0]+1)
+}
 
 func checkinNow() time.Time {
 	loc, err := time.LoadLocation("Asia/Shanghai")
@@ -116,7 +135,7 @@ func UserCheckin(userId int) (*Checkin, error) {
 		return nil, err
 	}
 	streak := prevStreak + 1
-	bonus := checkinStreakBonuses[streak]
+	bonus := checkinStreakBonus(streak)
 	quotaAwarded += bonus
 	today := checkinNow().Format("2006-01-02")
 	checkin := &Checkin{
@@ -227,7 +246,7 @@ func GetUserCheckinStats(userId int, month string) (map[string]any, error) {
 		"checkin_count":    len(records),    // 本月签到次数
 		"checked_in_today": hasCheckedToday, // 今天是否已签到
 		"current_streak":   currentStreak,
-		"streak_bonuses":   checkinStreakBonuses,
-		"records":          checkinRecords,  // 本月签到记录详情（不含id和user_id）
+		"streak_bonuses":   checkinStreakBonusRanges,
+		"records":          checkinRecords, // 本月签到记录详情（不含id和user_id）
 	}, nil
 }
