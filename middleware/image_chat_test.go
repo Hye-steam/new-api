@@ -60,6 +60,35 @@ func TestImageChatStreamErrorEndsWithDone(t *testing.T) {
 	assert.True(t, strings.HasSuffix(body, "data: [DONE]\n\n"))
 }
 
+func TestImageChatGPTModelErrorReturnsUpstreamMessageVerbatim(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	const reason = "请求未通过上游内容审核：涉及「裸露、色情或情色内容」限制。请修改提示词后重试，本次未扣费。"
+	router := gin.New()
+	router.Use(ImageChatMiddleware())
+	router.POST("/pg/chat/completions", func(c *gin.Context) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"message": reason, "type": "openai_error"}})
+	})
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/pg/chat/completions",
+		strings.NewReader(`{"model":"GPT-Image-2.6","stream":false,"messages":[{"role":"user","content":"x"}]}`))
+	router.ServeHTTP(recorder, request)
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+	assert.Contains(t, recorder.Body.String(), reason)
+	assert.Contains(t, recorder.Body.String(), `"object":"chat.completion"`)
+
+	// Other image models keep the original error response untouched.
+	recorder = httptest.NewRecorder()
+	request = httptest.NewRequest(http.MethodPost, "/pg/chat/completions",
+		strings.NewReader(`{"model":"qwen-image-3.0","stream":false,"messages":[{"role":"user","content":"x"}]}`))
+	router.ServeHTTP(recorder, request)
+
+	require.Equal(t, http.StatusBadRequest, recorder.Code)
+	assert.Contains(t, recorder.Body.String(), `"error"`)
+	assert.Contains(t, recorder.Body.String(), reason)
+}
+
 func TestConvertGPTImageChatRequest(t *testing.T) {
 	converted := convertGPTImageChatRequest("GPT-Image-2.7-Flare", map[string]any{
 		"model": "GPT-Image-2.7-Flare",

@@ -266,15 +266,23 @@ func ImageChatMiddleware() gin.HandlerFunc {
 			}
 		}
 		if len(md) == 0 || cw.Status() >= 400 {
+			// Surface the upstream failure reason verbatim: the error
+			// message reaching this middleware has already been masked
+			// for upstream addresses/keys by ToOpenAIError, so only the
+			// message text is passed through, unmodified.
+			errMsg := ""
+			var errResp struct {
+				Error struct {
+					Message string `json:"message"`
+				} `json:"error"`
+			}
+			if common.Unmarshal(respBody, &errResp) == nil {
+				errMsg = errResp.Error.Message
+			}
 			if stream {
 				msg := "image generation failed"
-				var errResp struct {
-					Error struct {
-						Message string `json:"message"`
-					} `json:"error"`
-				}
-				if common.Unmarshal(respBody, &errResp) == nil && errResp.Error.Message != "" {
-					msg = errResp.Error.Message
+				if errMsg != "" {
+					msg = errMsg
 				}
 				chunk, _ := common.Marshal(map[string]any{
 					"id": id, "object": "chat.completion.chunk", "created": created, "model": model,
@@ -283,6 +291,21 @@ func ImageChatMiddleware() gin.HandlerFunc {
 				})
 				fmt.Fprintf(under, "data: %s\n\ndata: [DONE]\n\n", chunk)
 				under.Flush()
+				return
+			}
+			if relaycommon.IsGPTImageModel(model) && cw.Status() >= 400 && errMsg != "" {
+				// Non-stream GPT image failures return the upstream
+				// reason as chat content, mirroring the stream path;
+				// otherwise the playground only shows a generic
+				// request error and the reason stays in the log.
+				out, _ := common.Marshal(map[string]any{
+					"id": id, "object": "chat.completion", "created": created, "model": model,
+					"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": errMsg}, "finish_reason": "stop"}},
+					"usage":   map[string]any{"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+				})
+				under.Header().Set("Content-Type", "application/json; charset=utf-8")
+				under.WriteHeader(200)
+				under.Write(out)
 				return
 			}
 			for k, vs := range cw.Header() {
