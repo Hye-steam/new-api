@@ -714,7 +714,12 @@ func GenRelayInfo(c *gin.Context, relayFormat types.RelayFormat, request dto.Req
 	var err error
 	switch relayFormat {
 	case types.RelayFormatOpenAI:
-		info = GenRelayInfoOpenAI(c, request)
+		if _, ok := request.(*dto.ImageRequest); ok {
+			// Chat-path GPT image request rewritten to image generation.
+			info = GenRelayInfoImage(c, request)
+		} else {
+			info = GenRelayInfoOpenAI(c, request)
+		}
 	case types.RelayFormatOpenAIAudio:
 		info = GenRelayInfoOpenAIAudio(c, request)
 	case types.RelayFormatOpenAIImage:

@@ -24,7 +24,14 @@ func GetAndValidateRequest(c *gin.Context, format types.RelayFormat) (request dt
 
 	switch format {
 	case types.RelayFormatOpenAI:
-		request, err = GetAndValidateTextRequest(c, relayMode)
+		// GPT image models called via chat/completions are rewritten to
+		// /v1/images/generations by ImageChatMiddleware; parse and bill
+		// them as image requests.
+		if relayMode == relayconstant.RelayModeImagesGenerations {
+			request, err = GetAndValidOpenAIImageRequest(c, relayMode)
+		} else {
+			request, err = GetAndValidateTextRequest(c, relayMode)
+		}
 	case types.RelayFormatGemini:
 		if strings.Contains(c.Request.URL.Path, ":embedContent") {
 			request, err = GetAndValidateGeminiEmbeddingRequest(c)

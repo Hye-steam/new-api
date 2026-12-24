@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -57,4 +58,86 @@ func TestImageChatStreamErrorEndsWithDone(t *testing.T) {
 	body := recorder.Body.String()
 	assert.Contains(t, body, "upstream down")
 	assert.True(t, strings.HasSuffix(body, "data: [DONE]\n\n"))
+}
+
+func TestConvertGPTImageChatRequest(t *testing.T) {
+	converted := convertGPTImageChatRequest("GPT-Image-2.7-Flare", map[string]any{
+		"model": "GPT-Image-2.7-Flare",
+		"messages": []any{
+			map[string]any{"role": "system", "content": "ignore"},
+			map[string]any{"role": "user", "content": "first"},
+			map[string]any{"role": "assistant", "content": "ok"},
+			map[string]any{"role": "user", "content": []any{
+				map[string]any{"type": "text", "text": "a cat"},
+				map[string]any{"type": "image_url", "image_url": map[string]any{"url": "https://example.com/x.png"}},
+				map[string]any{"type": "text", "text": "in space"},
+			}},
+		},
+	})
+	require.NotNil(t, converted)
+	assert.Equal(t, "a cat\nin space", converted["prompt"])
+	assert.Equal(t, 1, converted["n"])
+	assert.Equal(t, "1024x1024", converted["size"])
+	_, hasQuality := converted["quality"]
+	assert.False(t, hasQuality)
+
+	sized := convertGPTImageChatRequest("gpt-image-2.6-sunburst", map[string]any{
+		"size":     "2048x1152",
+		"messages": []any{map[string]any{"role": "user", "content": "dog"}},
+	})
+	require.NotNil(t, sized)
+	assert.Equal(t, "dog", sized["prompt"])
+	assert.Equal(t, "2048x1152", sized["size"])
+
+	assert.Nil(t, convertGPTImageChatRequest("qwen-image-3.0", map[string]any{
+		"messages": []any{map[string]any{"role": "user", "content": "cat"}},
+	}))
+}
+
+func TestImageChatGPTModelRewritesToImageGeneration(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(ImageChatMiddleware())
+	var gotPath, gotBody string
+	router.POST("/pg/chat/completions", func(c *gin.Context) {
+		gotPath = c.Request.URL.Path
+		body, _ := io.ReadAll(c.Request.Body)
+		gotBody = string(body)
+		c.JSON(http.StatusOK, gin.H{"data": []gin.H{{"url": "https://example.com/gpt.png"}}})
+	})
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/pg/chat/completions",
+		strings.NewReader(`{"model":"GPT-Image-2.6-Flare","stream":false,"messages":[{"role":"user","content":"a cat"}]}`))
+	router.ServeHTTP(recorder, request)
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+	assert.Equal(t, "/v1/images/generations", gotPath)
+	assert.Contains(t, gotBody, `"prompt":"a cat"`)
+	assert.Contains(t, gotBody, `"n":1`)
+	assert.NotContains(t, gotBody, "messages")
+	assert.Contains(t, recorder.Body.String(), `![image](https://example.com/gpt.png)`)
+}
+
+func TestImageChatNonGPTModelKeepsChatBody(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(ImageChatMiddleware())
+	var gotPath, gotBody string
+	router.POST("/pg/chat/completions", func(c *gin.Context) {
+		gotPath = c.Request.URL.Path
+		body, _ := io.ReadAll(c.Request.Body)
+		gotBody = string(body)
+		c.JSON(http.StatusOK, gin.H{"data": []gin.H{{"url": "https://example.com/qwen.png"}}})
+	})
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/pg/chat/completions",
+		strings.NewReader(`{"model":"qwen-image-3.0","stream":true,"messages":[{"role":"user","content":"cat"}]}`))
+	router.ServeHTTP(recorder, request)
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+	assert.Equal(t, "/pg/chat/completions", gotPath)
+	assert.Contains(t, gotBody, `"messages"`)
+	assert.Contains(t, gotBody, `"stream":false`)
 }

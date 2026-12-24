@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/gin-gonic/gin"
 )
 
@@ -59,6 +60,63 @@ func (w *captureWriter) Size() int     { return w.body.Len() }
 func (w *captureWriter) Written() bool { return w.body.Len() > 0 }
 func (w *captureWriter) Flush()        {}
 
+// gptImageChatPrompt extracts the last user message text from a chat
+// request, supporting string content and content arrays with text parts.
+func gptImageChatPrompt(req map[string]any) string {
+	messages, _ := req["messages"].([]any)
+	for i := len(messages) - 1; i >= 0; i-- {
+		msg, _ := messages[i].(map[string]any)
+		if msg == nil || msg["role"] != "user" {
+			continue
+		}
+		switch content := msg["content"].(type) {
+		case string:
+			return content
+		case []any:
+			var parts []string
+			for _, part := range content {
+				p, _ := part.(map[string]any)
+				if p == nil {
+					continue
+				}
+				if text, ok := p["text"].(string); ok && text != "" {
+					parts = append(parts, text)
+				}
+			}
+			return strings.Join(parts, "\n")
+		}
+		return ""
+	}
+	return ""
+}
+
+// convertGPTImageChatRequest rewrites a chat request for a GPT image model
+// into an image generation request. The upstream only serves
+// /v1/images/generations, so chat-path calls must be converted and billed
+// through the image path. Returns nil for other models.
+func convertGPTImageChatRequest(model string, req map[string]any) map[string]any {
+	if !relaycommon.IsGPTImageModel(model) {
+		return nil
+	}
+	size, _ := req["size"].(string)
+	if strings.TrimSpace(size) == "" {
+		size = "1024x1024"
+	}
+	converted := map[string]any{
+		"model":  model,
+		"prompt": gptImageChatPrompt(req),
+		"n":      1,
+		"size":   size,
+	}
+	if quality, ok := req["quality"].(string); ok && strings.TrimSpace(quality) != "" {
+		converted["quality"] = quality
+	}
+	if format, ok := req["response_format"].(string); ok && strings.TrimSpace(format) != "" {
+		converted["response_format"] = format
+	}
+	return converted
+}
+
 // ImageChatMiddleware lets image models be called via chat/completions:
 // forces non-stream upstream, extracts image URLs, returns markdown
 // content as JSON or SSE depending on the client's stream flag.
@@ -91,8 +149,18 @@ func ImageChatMiddleware() gin.HandlerFunc {
 			return
 		}
 		stream, _ := req["stream"].(bool)
-		req["stream"] = false
-		delete(req, "stream_options")
+		if converted := convertGPTImageChatRequest(model, req); converted != nil {
+			// GPT image upstream has no chat endpoint: route downstream
+			// as image generation so validation, billing and the channel
+			// adaptor all take the image path. The markdown/SSE response
+			// wrapping below is unchanged.
+			req = converted
+			c.Request.URL.Path = "/v1/images/generations"
+			c.Request.URL.RawPath = ""
+		} else {
+			req["stream"] = false
+			delete(req, "stream_options")
+		}
 		newBody, err := common.Marshal(req)
 		if err != nil {
 			c.Next()

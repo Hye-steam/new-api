@@ -13,6 +13,8 @@ var gptImageModels = map[string]bool{
 	"gpt-image-2.6":          true,
 	"gpt-image-2.6-flare":    true,
 	"gpt-image-2.6-sunburst": true,
+	"gpt-image-2.7-flare":    true,
+	"gpt-image-2.7-sunburst": true,
 }
 
 func IsGPTImageModel(model string) bool {
