@@ -631,3 +631,27 @@ func TestOpenaiImageStreamHandlerRecordsUpstreamErrorEvent(t *testing.T) {
 	require.Contains(t, recorder.Body.String(), `event: upstream_error`)
 	require.Contains(t, recorder.Body.String(), `stream ID 77`)
 }
+
+func TestOpenaiImageHandlerGPTImageNoPayloadFails(t *testing.T) {
+	for _, tc := range []struct {
+		name, model, body string
+		wantErr           bool
+	}{
+		{"GPT image empty data fails so pre-consume refunds", "GPT-Image-2.6-Flare", `{"data":[]}`, true},
+		{"GPT image payload-less entry fails", "gpt-image-2", `{"data":[{"revised_prompt":"a cat"}]}`, true},
+		{"GPT image with payload succeeds", "GPT-Image-2.6-Flare", `{"data":[{"url":"https://example.com/a.png"}]}`, false},
+		{"other model empty data keeps reserved settlement", "Qwen-Image", `{"data":[]}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _, resp, info := newImageTestContext(t, tc.body, "application/json", false)
+			info.OriginModelName = tc.model
+			_, err := OpenaiImageHandler(c, info, resp)
+			if tc.wantErr {
+				require.NotNil(t, err)
+				assert.Equal(t, http.StatusBadGateway, err.StatusCode)
+			} else {
+				require.Nil(t, err)
+			}
+		})
+	}
+}

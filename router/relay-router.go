@@ -64,7 +64,7 @@ func SetRelayRouter(router *gin.Engine) {
 	playgroundRouter := router.Group("/pg")
 	playgroundRouter.Use(middleware.RouteTag("relay"))
 	playgroundRouter.Use(middleware.SystemPerformanceCheck())
-	playgroundRouter.Use(middleware.UserAuth(), middleware.UserConcurrencyLimit(), middleware.ImageChatMiddleware(), middleware.Deep1214BudgetMiddleware(), middleware.Distribute(), middleware.OfficialDailyTokenLimitMiddleware())
+	playgroundRouter.Use(middleware.UserAuth(), middleware.UserConcurrencyLimit(), middleware.GPTImageConcurrencyLimit(), middleware.ImageChatMiddleware(), middleware.Deep1214BudgetMiddleware(), middleware.Distribute(), middleware.OfficialDailyTokenLimitMiddleware())
 	{
 		playgroundRouter.POST("/chat/completions", controller.Playground)
 	}
@@ -90,7 +90,7 @@ func SetRelayRouter(router *gin.Engine) {
 	{
 		//http router
 		httpRouter := relayV1Router.Group("")
-		httpRouter.Use(middleware.ImageChatMiddleware(), middleware.Deep1214BudgetMiddleware(), middleware.Distribute(), middleware.OfficialDailyTokenLimitMiddleware())
+		httpRouter.Use(middleware.GPTImageConcurrencyLimit(), middleware.ImageChatMiddleware(), middleware.Deep1214BudgetMiddleware(), middleware.Distribute(), middleware.OfficialDailyTokenLimitMiddleware())
 
 		// claude related routes
 		// TODO: /messages/count_tokens is disabled. The current controller.CountClaudeTokens

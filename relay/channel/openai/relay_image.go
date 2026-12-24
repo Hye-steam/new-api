@@ -40,7 +40,13 @@ func OpenaiImageHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.
 		return nil, types.WithOpenAIError(*oaiError, resp.StatusCode)
 	}
 
-	info.UpdateImageCount(openaiImageResponseCount(responseBody))
+	imageCount := openaiImageResponseCount(responseBody)
+	if imageCount == 0 {
+		if err := gptImageNoPayloadError(info); err != nil {
+			return nil, err
+		}
+	}
+	info.UpdateImageCount(imageCount)
 
 	// 写入新的 response body
 	service.IOCopyBytesGracefully(c, resp, responseBody)
@@ -48,6 +54,17 @@ func OpenaiImageHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.
 	normalizeOpenAIUsage(&usageResp.Usage)
 	applyUsagePostProcessing(info, &usageResp.Usage, responseBody)
 	return &usageResp.Usage, nil
+}
+
+// gptImageNoPayloadError fails a GPT image request whose upstream response
+// carried no image payload, so the pre-consumed quota is refunded instead of
+// settled: these models charge only on a successful generation. Other
+// models keep the reserved-quantity settlement.
+func gptImageNoPayloadError(info *relaycommon.RelayInfo) *types.NewAPIError {
+	if info == nil || (!relaycommon.IsGPTImageModel(info.OriginModelName) && !relaycommon.IsGPTImageModel(info.UpstreamModelName)) {
+		return nil
+	}
+	return types.NewOpenAIError(fmt.Errorf("upstream returned no image"), types.ErrorCodeBadResponse, http.StatusBadGateway)
 }
 
 // openaiImageResponseCount counts billable images in an OpenAI-format image
@@ -185,6 +202,11 @@ func OpenaiImageStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp 
 	if info.StreamStatus != nil {
 		upstreamFinished := info.StreamStatus.EndReason == relaycommon.StreamEndReasonDone ||
 			info.StreamStatus.EndReason == relaycommon.StreamEndReasonEOF
+		if completedImages == 0 && (upstreamFinished || info.StreamStatus.HasErrors()) {
+			if err := gptImageNoPayloadError(info); err != nil {
+				return nil, err
+			}
+		}
 		if upstreamFinished || completedImages > int64(info.RequestedImageCount()) {
 			info.UpdateImageCount(completedImages)
 		}
@@ -277,7 +299,13 @@ func openaiImageJSONAsStreamHandler(c *gin.Context, info *relaycommon.RelayInfo,
 	normalizeOpenAIUsage(&usageResp.Usage)
 	applyUsagePostProcessing(info, &usageResp.Usage, responseBody)
 
-	info.UpdateImageCount(openaiImageResponseCount(responseBody))
+	imageCount := openaiImageResponseCount(responseBody)
+	if imageCount == 0 {
+		if err := gptImageNoPayloadError(info); err != nil {
+			return nil, err
+		}
+	}
+	info.UpdateImageCount(imageCount)
 
 	helper.SetEventStreamHeaders(c)
 	c.Status(http.StatusOK)

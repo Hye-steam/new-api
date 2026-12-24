@@ -2,40 +2,55 @@ package middleware
 
 import (
 	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"sync"
 
 	"github.com/QuantumNous/new-api/common"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/setting"
 
 	"github.com/gin-gonic/gin"
 )
 
-// Per-user in-flight relay request counter. Entries are deleted when the
-// count returns to zero, so the map only holds users with active requests.
+// Per-user in-flight relay request counters. Entries are deleted when the
+// count returns to zero, so the maps only hold users with active requests.
+// The GPT image counter is independent from the global one: a user running
+// one GPT image generation can still run other models, but a second GPT
+// image request is rejected until the first one fully ends.
 var (
-	userConcurrencyMu     sync.Mutex
-	userConcurrencyCounts = map[int]int{}
+	userConcurrencyMu         sync.Mutex
+	userConcurrencyCounts     = map[int]int{}
+	gptImageConcurrencyCounts = map[int]int{}
 )
 
-func acquireUserConcurrency(userID, limit int) bool {
+func acquireConcurrency(counts map[int]int, userID, limit int) bool {
 	userConcurrencyMu.Lock()
 	defer userConcurrencyMu.Unlock()
-	if userConcurrencyCounts[userID] >= limit {
+	if counts[userID] >= limit {
 		return false
 	}
-	userConcurrencyCounts[userID]++
+	counts[userID]++
 	return true
 }
 
-func releaseUserConcurrency(userID int) {
+func releaseConcurrency(counts map[int]int, userID int) {
 	userConcurrencyMu.Lock()
 	defer userConcurrencyMu.Unlock()
-	if userConcurrencyCounts[userID] <= 1 {
-		delete(userConcurrencyCounts, userID)
+	if counts[userID] <= 1 {
+		delete(counts, userID)
 		return
 	}
-	userConcurrencyCounts[userID]--
+	counts[userID]--
+}
+
+func acquireUserConcurrency(userID, limit int) bool {
+	return acquireConcurrency(userConcurrencyCounts, userID, limit)
+}
+
+func releaseUserConcurrency(userID int) {
+	releaseConcurrency(userConcurrencyCounts, userID)
 }
 
 // UserConcurrencyLimit caps simultaneous relay requests per user
@@ -55,6 +70,47 @@ func UserConcurrencyLimit() gin.HandlerFunc {
 			return
 		}
 		defer releaseUserConcurrency(userID)
+		c.Next()
+	}
+}
+
+// GPTImageConcurrencyLimit rejects a second concurrent GPT image request
+// from the same user with 429. Admin and root accounts are exempt, as with
+// UserConcurrencyLimit. Other models are unaffected.
+func GPTImageConcurrencyLimit() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userID := c.GetInt("id")
+		if c.Request.Method != http.MethodPost || userID == 0 || c.GetInt("role") >= common.RoleAdminUser {
+			c.Next()
+			return
+		}
+		path := c.Request.URL.Path
+		if !strings.HasSuffix(path, "/chat/completions") &&
+			!strings.HasSuffix(path, "/images/generations") &&
+			!strings.HasSuffix(path, "/images/edits") {
+			c.Next()
+			return
+		}
+		var req struct {
+			Model string `json:"model"`
+		}
+		err := common.UnmarshalBodyReusable(c, &req)
+		// Restore the body for downstream handlers even when parsing failed.
+		if storage, storageErr := common.GetBodyStorage(c); storageErr == nil {
+			if _, seekErr := storage.Seek(0, io.SeekStart); seekErr == nil {
+				c.Request.Body = io.NopCloser(storage)
+			}
+		}
+		if err != nil || !relaycommon.IsGPTImageModel(req.Model) {
+			c.Next()
+			return
+		}
+		if !acquireConcurrency(gptImageConcurrencyCounts, userID, 1) {
+			abortWithOpenAiMessage(c, http.StatusTooManyRequests,
+				"当前已有生图请求进行中，请等待当前生图完成后再试")
+			return
+		}
+		defer releaseConcurrency(gptImageConcurrencyCounts, userID)
 		c.Next()
 	}
 }
