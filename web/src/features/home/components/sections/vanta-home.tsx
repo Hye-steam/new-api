@@ -535,7 +535,7 @@ export function VantaHome(props: VantaHomeProps) {
             </div>
           </div>
           <a
-            href='https://qm.qq.com/q/1094669183'
+            href='https://qm.qq.com/q/2CBjC0r1JK'
             target='_blank'
             rel='noreferrer'
             aria-label={t('Ask in QQ group 1094669183')}
