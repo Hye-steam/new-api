@@ -14,6 +14,20 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// newPlaygroundTempToken builds the ephemeral token for a playground
+// request. It must be unlimited: playground billing charges the user's
+// quota, not a token quota, and image requests converted from chat lose
+// the /pg path prefix that normally bypasses token pre-consume, so a
+// zero-quota temp token would block them before funding pre-consume.
+func newPlaygroundTempToken(userId int, group string) *model.Token {
+	return &model.Token{
+		UserId:         userId,
+		Name:           fmt.Sprintf("playground-%s", group),
+		Group:          group,
+		UnlimitedQuota: true,
+	}
+}
+
 func Playground(c *gin.Context) {
 	var newAPIError *types.NewAPIError
 
@@ -47,11 +61,7 @@ func Playground(c *gin.Context) {
 	}
 	userCache.WriteContext(c)
 
-	tempToken := &model.Token{
-		UserId: userId,
-		Name:   fmt.Sprintf("playground-%s", relayInfo.UsingGroup),
-		Group:  relayInfo.UsingGroup,
-	}
+	tempToken := newPlaygroundTempToken(userId, relayInfo.UsingGroup)
 	_ = middleware.SetupContextForToken(c, tempToken)
 
 	Relay(c, types.RelayFormatOpenAI)
