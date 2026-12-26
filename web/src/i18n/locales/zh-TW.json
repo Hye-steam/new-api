@@ -7909,6 +7909,10 @@
     "Clear docs and examples": "Clear docs and examples",
     "Come play with me~": "Come play with me~",
     "Ask in QQ group 1094669183": "Ask in QQ group 1094669183",
-    "group": "group"
+    "group": "group",
+    "Ungrouped": "未分組",
+    "Enter a group (optional)": "輸入分組（選填）",
+    "Group for filtering and batch copying. Leave empty for ungrouped.": "用於篩選和批量複製的分組，留空為未分組。",
+    "Redemption code group length must not exceed 64": "兌換碼分組長度不能超過64"
   }
 }

@@ -63,7 +63,12 @@ import {
 import { handleServerError } from '@/lib/handle-server-error'
 import { addTimeToDate } from '@/lib/time'
 
-import { createRedemption, updateRedemption, getRedemption } from '../api'
+import {
+  createRedemption,
+  updateRedemption,
+  getRedemption,
+  getRedemptionGroups,
+} from '../api'
 import { SUCCESS_MESSAGES } from '../constants'
 import {
   getRedemptionFormSchema,
@@ -104,6 +109,22 @@ export function RedemptionsMutateDrawer({
   const [loadedRedemption, setLoadedRedemption] = useState<Redemption | null>(
     null
   )
+
+  const [existingGroups, setExistingGroups] = useState<string[]>([])
+  useEffect(() => {
+    if (!open) return
+    let ignoreResult = false
+    void getRedemptionGroups()
+      .then((result) => {
+        if (!ignoreResult && result.success) {
+          setExistingGroups(Array.isArray(result.data) ? result.data : [])
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      ignoreResult = true
+    }
+  }, [open])
 
   const form = useForm<RedemptionFormValues>({
     resolver: zodResolver(getRedemptionFormSchema(t)),
@@ -302,6 +323,35 @@ export function RedemptionsMutateDrawer({
                         </FormControl>
                         <FormDescription>
                           {t('Name for this redemption code (1-20 characters)')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name='group'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Group')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            value={field.value ?? ''}
+                            list='redemption-group-options'
+                            placeholder={t('Enter a group (optional)')}
+                          />
+                        </FormControl>
+                        <datalist id='redemption-group-options'>
+                          {(existingGroups ?? []).map((group) => (
+                            <option key={group} value={group} />
+                          ))}
+                        </datalist>
+                        <FormDescription>
+                          {t(
+                            'Group for filtering and batch copying. Leave empty for ungrouped.'
+                          )}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>

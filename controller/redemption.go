@@ -3,6 +3,7 @@ package controller
 import (
 	"net/http"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
@@ -29,8 +30,9 @@ func GetAllRedemptions(c *gin.Context) {
 func SearchRedemptions(c *gin.Context) {
 	keyword := c.Query("keyword")
 	status := c.Query("status")
+	group := strings.TrimSpace(c.Query("group"))
 	pageInfo := common.GetPageQuery(c)
-	redemptions, total, err := model.SearchRedemptions(keyword, status, pageInfo.GetStartIdx(), pageInfo.GetPageSize())
+	redemptions, total, err := model.SearchRedemptions(keyword, status, group, pageInfo.GetStartIdx(), pageInfo.GetPageSize())
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -39,6 +41,15 @@ func SearchRedemptions(c *gin.Context) {
 	pageInfo.SetItems(redemptions)
 	common.ApiSuccess(c, pageInfo)
 	return
+}
+
+func GetRedemptionGroups(c *gin.Context) {
+	groups, err := model.GetRedemptionGroups()
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, groups)
 }
 
 func GetRedemption(c *gin.Context) {
@@ -76,6 +87,11 @@ func AddRedemption(c *gin.Context) {
 		common.ApiErrorT(c, "Redemption code name length must be between 1-20")
 		return
 	}
+	redemption.Group = strings.TrimSpace(redemption.Group)
+	if utf8.RuneCountInString(redemption.Group) > 64 {
+		common.ApiErrorT(c, "Redemption code group length must not exceed 64")
+		return
+	}
 	if redemption.Count <= 0 {
 		common.ApiErrorT(c, "Redemption code count must be greater than 0")
 		return
@@ -102,6 +118,7 @@ func AddRedemption(c *gin.Context) {
 		cleanRedemption := model.Redemption{
 			UserId:      c.GetInt("id"),
 			Name:        redemption.Name,
+			Group:       redemption.Group,
 			Key:         key,
 			CreatedTime: common.GetTimestamp(),
 			Quota:       redemption.Quota,
@@ -117,6 +134,7 @@ func AddRedemption(c *gin.Context) {
 	}
 	recordManageAudit(c, "redemption.create", map[string]any{
 		"name":  redemption.Name,
+		"group": redemption.Group,
 		"count": redemption.Count,
 		"quota": logger.FormatQuota(redemption.Quota),
 	})
@@ -168,8 +186,14 @@ func UpdateRedemption(c *gin.Context) {
 			common.ApiError(c, err)
 			return
 		}
+		redemption.Group = strings.TrimSpace(redemption.Group)
+		if utf8.RuneCountInString(redemption.Group) > 64 {
+			common.ApiErrorT(c, "Redemption code group length must not exceed 64")
+			return
+		}
 		// If you add more fields, please also update redemption.Update()
 		cleanRedemption.Name = redemption.Name
+		cleanRedemption.Group = redemption.Group
 		cleanRedemption.Quota = redemption.Quota
 		cleanRedemption.ExpiredTime = redemption.ExpiredTime
 	}

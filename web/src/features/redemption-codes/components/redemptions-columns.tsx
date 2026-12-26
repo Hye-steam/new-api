@@ -30,7 +30,11 @@ import {
 } from '@/components/ui/tooltip'
 import { formatQuota, formatTimestampToDate } from '@/lib/format'
 
-import { REDEMPTION_FILTER_EXPIRED, REDEMPTION_STATUSES } from '../constants'
+import {
+  REDEMPTION_FILTER_EXPIRED,
+  REDEMPTION_FILTER_UNGROUPED,
+  REDEMPTION_STATUSES,
+} from '../constants'
 import { isRedemptionExpired, isTimestampExpired } from '../lib'
 import type { Redemption } from '../types'
 import { DataTableRowActions } from './data-table-row-actions'
@@ -80,6 +84,29 @@ export function useRedemptionsColumns(): ColumnDef<Redemption>[] {
         <span className='font-medium'>{row.getValue('name')}</span>
       ),
       size: 180,
+    },
+    {
+      accessorKey: 'group',
+      header: t('Group'),
+      cell: ({ row }) => {
+        const group = row.original.group?.trim()
+        return (
+          <StatusBadge
+            label={group || t('Ungrouped')}
+            variant={group ? 'info' : 'neutral'}
+            copyable={false}
+            className='-ml-1.5'
+          />
+        )
+      },
+      filterFn: (row, _id, value) => {
+        const group = row.original.group?.trim() ?? ''
+        if (value.includes(REDEMPTION_FILTER_UNGROUPED)) {
+          return group === ''
+        }
+        return value.includes(group)
+      },
+      size: 140,
     },
     {
       accessorKey: 'status',

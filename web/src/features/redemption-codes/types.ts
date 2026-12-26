@@ -26,6 +26,7 @@ export const redemptionSchema = z.object({
   id: z.number(),
   user_id: z.number(),
   name: z.string(),
+  group: z.string().optional(),
   key: z.string(),
   status: z.number(), // 1: enabled, 2: disabled, 3: used
   quota: z.number(),
@@ -66,6 +67,7 @@ export interface GetRedemptionsResponse {
 export interface SearchRedemptionsParams {
   keyword?: string
   status?: string
+  group?: string
   p?: number
   page_size?: number
 }
@@ -73,6 +75,7 @@ export interface SearchRedemptionsParams {
 export interface RedemptionFormData {
   id?: number
   name: string
+  group?: string
   quota: number
   expired_time: number
   count?: number // Only for create

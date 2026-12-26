@@ -31,9 +31,10 @@ import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { createServerError } from '@/lib/server-error-message'
 
-import { getRedemptions, searchRedemptions } from '../api'
+import { getRedemptionGroups, getRedemptions, searchRedemptions } from '../api'
 import {
   ERROR_MESSAGES,
+  REDEMPTION_FILTER_UNGROUPED,
   REDEMPTION_STATUS,
   getRedemptionStatusOptions,
 } from '../constants'
@@ -72,13 +73,39 @@ export function RedemptionsTable() {
     navigate: route.useNavigate(),
     pagination: { defaultPage: 1, defaultPageSize: isMobile ? 10 : 20 },
     globalFilter: { enabled: true, key: 'filter' },
-    columnFilters: [{ columnId: 'status', searchKey: 'status', type: 'array' }],
+    columnFilters: [
+      { columnId: 'status', searchKey: 'status', type: 'array' },
+      { columnId: 'group', searchKey: 'group', type: 'array' },
+    ],
   })
   const statusFilter =
     (columnFilters.find((filter) => filter.id === 'status')?.value as
       | string[]
       | undefined) ?? []
   const statusFilterValue = statusFilter[0] ?? ''
+  const groupFilter =
+    (columnFilters.find((filter) => filter.id === 'group')?.value as
+      | string[]
+      | undefined) ?? []
+  const groupFilterValue = groupFilter[0] ?? ''
+
+  const { data: groupOptionsData } = useQuery({
+    queryKey: ['redemption-groups', refreshTrigger],
+    queryFn: async () => {
+      const result = await getRedemptionGroups()
+      return result.success ? (result.data ?? []) : []
+    },
+  })
+  const redemptionGroupOptions = useMemo(
+    () => [
+      { label: t('Ungrouped'), value: REDEMPTION_FILTER_UNGROUPED },
+      ...(groupOptionsData ?? []).map((group) => ({
+        label: group,
+        value: group,
+      })),
+    ],
+    [groupOptionsData, t]
+  )
 
   // Fetch data with React Query
   const { data, isLoading, isFetching } = useQuery({
@@ -88,22 +115,25 @@ export function RedemptionsTable() {
       pagination.pageSize,
       globalFilter,
       statusFilterValue,
+      groupFilterValue,
       refreshTrigger,
     ],
     queryFn: async () => {
       const hasFilter = globalFilter?.trim()
       const hasStatusFilter = statusFilterValue !== ''
+      const hasGroupFilter = groupFilterValue !== ''
       const params = {
         p: pagination.pageIndex + 1,
         page_size: pagination.pageSize,
       }
 
       const result =
-        hasFilter || hasStatusFilter
+        hasFilter || hasStatusFilter || hasGroupFilter
           ? await searchRedemptions({
               ...params,
               keyword: globalFilter,
               status: statusFilterValue,
+              group: groupFilterValue,
             })
           : await getRedemptions(params)
 
@@ -111,7 +141,7 @@ export function RedemptionsTable() {
         throw createServerError(
           result,
           t(
-            hasFilter || hasStatusFilter
+            hasFilter || hasStatusFilter || hasGroupFilter
               ? ERROR_MESSAGES.SEARCH_FAILED
               : ERROR_MESSAGES.LOAD_FAILED
           )
@@ -173,6 +203,12 @@ export function RedemptionsTable() {
         searchPlaceholder: t('Filter by name or ID...'),
         searchDebounceMs: 500,
         filters: [
+          {
+            columnId: 'group',
+            title: t('Group'),
+            options: redemptionGroupOptions,
+            singleSelect: true,
+          },
           {
             columnId: 'status',
             title: t('Status'),

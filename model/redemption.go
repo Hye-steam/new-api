@@ -16,6 +16,7 @@ type Redemption struct {
 	Key          string         `json:"key" gorm:"type:char(32);uniqueIndex"`
 	Status       int            `json:"status" gorm:"default:1"`
 	Name         string         `json:"name" gorm:"index"`
+	Group        string         `json:"group" gorm:"column:group_name;size:64;index"`
 	Quota        int            `json:"quota" gorm:"default:100"`
 	CreatedTime  int64          `json:"created_time" gorm:"bigint"`
 	RedeemedTime int64          `json:"redeemed_time" gorm:"bigint"`
@@ -59,7 +60,7 @@ func GetAllRedemptions(startIdx int, num int) (redemptions []*Redemption, total 
 	return redemptions, total, nil
 }
 
-func SearchRedemptions(keyword string, status string, startIdx int, num int) (redemptions []*Redemption, total int64, err error) {
+func SearchRedemptions(keyword string, status string, group string, startIdx int, num int) (redemptions []*Redemption, total int64, err error) {
 	tx := DB.Begin()
 	if tx.Error != nil {
 		return nil, 0, tx.Error
@@ -78,6 +79,12 @@ func SearchRedemptions(keyword string, status string, startIdx int, num int) (re
 		} else {
 			query = query.Where("name LIKE ?", keyword+"%")
 		}
+	}
+
+	if group == UngroupedRedemptionFilter {
+		query = query.Where("group_name = '' OR group_name IS NULL")
+	} else if group != "" {
+		query = query.Where("group_name = ?", group)
 	}
 
 	if status != "" {
@@ -121,6 +128,20 @@ func SearchRedemptions(keyword string, status string, startIdx int, num int) (re
 	}
 
 	return redemptions, total, nil
+}
+
+// UngroupedRedemptionFilter is the search value selecting codes with no group.
+const UngroupedRedemptionFilter = "__ungrouped__"
+
+// GetRedemptionGroups returns the distinct non-empty redemption groups.
+func GetRedemptionGroups() ([]string, error) {
+	groups := []string{}
+	err := DB.Model(&Redemption{}).
+		Where("group_name != '' AND group_name IS NOT NULL").
+		Distinct("group_name").
+		Order("group_name asc").
+		Pluck("group_name", &groups).Error
+	return groups, err
 }
 
 func GetRedemptionById(id int) (*Redemption, error) {
@@ -211,7 +232,7 @@ func (redemption *Redemption) Update() error {
 		return err
 	}
 	var err error
-	err = DB.Model(redemption).Select("name", "status", "quota", "redeemed_time", "expired_time").Updates(redemption).Error
+	err = DB.Model(redemption).Select("name", "group_name", "status", "quota", "redeemed_time", "expired_time").Updates(redemption).Error
 	return err
 }
 

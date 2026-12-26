@@ -63,6 +63,9 @@ export const REDEMPTION_STATUSES: Record<
 // Note: "Expired" is not a real DB status, it's computed from expired_time
 export const REDEMPTION_FILTER_EXPIRED = 'expired'
 
+// Virtual group filter value for redemption codes with no group
+export const REDEMPTION_FILTER_UNGROUPED = '__ungrouped__'
+
 export const REDEMPTION_FILTER_VALUES = [
   String(REDEMPTION_STATUS.ENABLED),
   String(REDEMPTION_STATUS.DISABLED),
@@ -90,6 +93,7 @@ export function getRedemptionStatusOptions(t: TFunction) {
 export const REDEMPTION_VALIDATION = {
   NAME_MIN_LENGTH: 1,
   NAME_MAX_LENGTH: 20,
+  GROUP_MAX_LENGTH: 64,
   COUNT_MIN: 1,
   COUNT_MAX: 100,
 } as const

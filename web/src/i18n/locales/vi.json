@@ -7909,6 +7909,10 @@
     "Clear docs and examples": "Clear docs and examples",
     "Come play with me~": "Come play with me~",
     "Ask in QQ group 1094669183": "Ask in QQ group 1094669183",
-    "group": "group"
+    "group": "group",
+    "Ungrouped": "Chưa nhóm",
+    "Enter a group (optional)": "Nhập nhóm (tùy chọn)",
+    "Group for filtering and batch copying. Leave empty for ungrouped.": "Nhóm để lọc và sao chép hàng loạt. Để trống là chưa nhóm.",
+    "Redemption code group length must not exceed 64": "Tên nhóm không được vượt quá 64 ký tự"
   }
 }

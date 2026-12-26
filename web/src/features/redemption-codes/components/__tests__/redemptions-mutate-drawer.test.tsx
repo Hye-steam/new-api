@@ -73,6 +73,7 @@ function redemption(id: number, quota = 500001): Redemption {
     id,
     user_id: 1,
     name: `code-${id}`,
+    group: 'batch-10',
     key: `key-${id}`,
     status: 1,
     quota,
@@ -144,6 +145,7 @@ function getSaveButton(): HTMLButtonElement {
 }
 
 function getControlByLabel(labelText: 'Name'): HTMLInputElement
+function getControlByLabel(labelText: 'Group'): HTMLInputElement
 function getControlByLabel(labelText: 'Quota (CNY)'): HTMLInputElement
 function getControlByLabel(labelText: 'Quota (USD)'): HTMLInputElement
 function getControlByLabel(labelText: string): HTMLElement {
@@ -379,5 +381,30 @@ describe('redemption drawer', () => {
 
     expect(updates[0]?.id).toBe(2)
     expect(updates[0]?.quota).toBe(1000001)
+  })
+
+  test('shows and updates the redemption group', async () => {
+    const original = redemption(1)
+    const updates: Array<Record<string, unknown>> = []
+    apiClient.get = async (url) => {
+      if (url.includes('/groups')) {
+        return { data: { success: true, data: ['batch-10', 'batch-30'] } }
+      }
+      return { data: { success: true, data: original } }
+    }
+    apiClient.put = async (_url, data) => {
+      updates.push(data as Record<string, unknown>)
+      return { data: { success: true, data: original } }
+    }
+
+    await renderDrawer(original)
+    await waitForLoadedForm()
+    expect(getControlByLabel('Group').value).toBe('batch-10')
+
+    changeInput(getControlByLabel('Group'), 'batch-30')
+    submitForm()
+
+    await waitFor(() => expect(updates).toHaveLength(1))
+    expect(updates[0].group).toBe('batch-30')
   })
 })

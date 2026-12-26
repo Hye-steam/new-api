@@ -162,6 +162,15 @@ export function RedemptionsMobileList(props: RedemptionsMobileListProps) {
             </div>
 
             <div className='flex items-center justify-between gap-2 text-xs'>
+              <span className='text-muted-foreground'>{t('Group')}</span>
+              <StatusBadge
+                label={redemption.group?.trim() || t('Ungrouped')}
+                variant={redemption.group?.trim() ? 'info' : 'neutral'}
+                copyable={false}
+              />
+            </div>
+
+            <div className='flex items-center justify-between gap-2 text-xs'>
               <span className='text-muted-foreground'>{t('Quota')}</span>
               <span className='font-medium tabular-nums'>
                 {formatQuota(redemption.quota)}

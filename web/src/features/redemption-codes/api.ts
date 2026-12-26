@@ -44,13 +44,26 @@ export async function getRedemptions(
 export async function searchRedemptions(
   params: SearchRedemptionsParams
 ): Promise<GetRedemptionsResponse> {
-  const { keyword = '', status = '', p = 1, page_size = 10 } = params
+  const {
+    keyword = '',
+    status = '',
+    group = '',
+    p = 1,
+    page_size = 10,
+  } = params
   const queryParams = new URLSearchParams()
   queryParams.set('keyword', keyword)
   if (status) queryParams.set('status', status)
+  if (group) queryParams.set('group', group)
   queryParams.set('p', String(p))
   queryParams.set('page_size', String(page_size))
   const res = await api.get(`/api/redemption/search?${queryParams.toString()}`)
+  return res.data
+}
+
+// List distinct redemption code groups
+export async function getRedemptionGroups(): Promise<ApiResponse<string[]>> {
+  const res = await api.get('/api/redemption/groups')
   return res.data
 }
 

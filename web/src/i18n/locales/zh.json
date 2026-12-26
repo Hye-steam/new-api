@@ -7909,6 +7909,10 @@
     "Clear docs and examples": "详细文档与示例，问题快速定位",
     "Come play with me~": "等你来玩喵～",
     "Ask in QQ group 1094669183": "去 QQ 群 1094669183 问我",
-    "group": "群"
+    "group": "群",
+    "Ungrouped": "未分组",
+    "Enter a group (optional)": "输入分组（可选）",
+    "Group for filtering and batch copying. Leave empty for ungrouped.": "用于筛选和批量复制的分组，留空为未分组。",
+    "Redemption code group length must not exceed 64": "兑换码分组长度不能超过64"
   }
 }
