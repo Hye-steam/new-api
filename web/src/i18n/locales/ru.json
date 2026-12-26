@@ -7913,6 +7913,7 @@
     "Ungrouped": "Без группы",
     "Enter a group (optional)": "Введите группу (необязательно)",
     "Group for filtering and batch copying. Leave empty for ungrouped.": "Группа для фильтрации и массового копирования. Оставьте пустым без группы.",
-    "Redemption code group length must not exceed 64": "Длина группы не должна превышать 64"
+    "Redemption code group length must not exceed 64": "Длина группы не должна превышать 64",
+    "Batch copy": "Массовое копирование"
   }
 }

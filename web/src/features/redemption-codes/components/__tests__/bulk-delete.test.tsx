@@ -122,6 +122,9 @@ test('shows deletion only for selected codes and cancellation sends no requests'
     screen.queryByRole('button', { name: 'Delete selected redemption codes' })
   ).not.toBeInTheDocument()
   await user.click(screen.getByRole('checkbox', { name: 'code-11' }))
+  expect(
+    screen.getByRole('button', { name: 'Batch copy' })
+  ).toHaveTextContent('Batch copy')
   const button = screen.getByRole('button', {
     name: 'Delete selected redemption codes',
   })

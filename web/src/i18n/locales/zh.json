@@ -7913,6 +7913,7 @@
     "Ungrouped": "未分组",
     "Enter a group (optional)": "输入分组（可选）",
     "Group for filtering and batch copying. Leave empty for ungrouped.": "用于筛选和批量复制的分组，留空为未分组。",
-    "Redemption code group length must not exceed 64": "兑换码分组长度不能超过64"
+    "Redemption code group length must not exceed 64": "兑换码分组长度不能超过64",
+    "Batch copy": "批量复制"
   }
 }

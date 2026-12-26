@@ -92,13 +92,14 @@ export function DataTableBulkActions(props: DataTableBulkActionsProps) {
       <BulkActionsToolbar table={props.table} entityName={t('redemption code')}>
         <CopyButton
           value={contentToCopy}
-          variant='outline'
-          size='icon'
-          className='size-8'
+          variant='default'
+          size='sm'
           tooltip={t('Copy selected codes')}
           successTooltip={t('Codes copied!')}
-          aria-label={t('Copy selected codes')}
-        />
+          aria-label={t('Batch copy')}
+        >
+          {t('Batch copy')}
+        </CopyButton>
         <Tooltip>
           <TooltipTrigger
             render={

@@ -30,6 +30,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatQuota } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -123,7 +124,13 @@ export function RedemptionsMobileList(props: RedemptionsMobileListProps) {
             )}
           >
             <div className='flex items-start justify-between gap-3'>
-              <div className='min-w-0'>
+              <Checkbox
+                checked={row.getIsSelected()}
+                onCheckedChange={(value) => row.toggleSelected(!!value)}
+                aria-label={t('Select row')}
+                className='mt-0.5 shrink-0'
+              />
+              <div className='min-w-0 flex-1'>
                 <div className='truncate text-sm font-semibold'>
                   {redemption.name}
                 </div>

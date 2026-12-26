@@ -7913,6 +7913,7 @@
     "Ungrouped": "Ungrouped",
     "Enter a group (optional)": "Enter a group (optional)",
     "Group for filtering and batch copying. Leave empty for ungrouped.": "Group for filtering and batch copying. Leave empty for ungrouped.",
-    "Redemption code group length must not exceed 64": "Redemption code group length must not exceed 64"
+    "Redemption code group length must not exceed 64": "Redemption code group length must not exceed 64",
+    "Batch copy": "Batch copy"
   }
 }

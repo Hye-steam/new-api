@@ -223,6 +223,7 @@ export function RedemptionsTable() {
         return isMobile ? DISABLED_ROW_MOBILE : DISABLED_ROW_DESKTOP
       }}
       bulkActions={<DataTableBulkActions table={table} />}
+      showMobileBulkActions
     />
   )
 }
